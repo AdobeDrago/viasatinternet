@@ -1,20 +1,5 @@
 import { getMetadata } from '../../scripts/aem.js';
-import { loadFragment } from '../fragment/fragment.js';
-
-// sites (first footer path segment) whose footer document uses the banded layout:
-// brand | link columns | bottom bar. Other footers keep the default rendering.
-const BANDED_FOOTER_SITES = ['viasatinternet'];
-
-/**
- * Derives a site key from the footer path, e.g. /viasatinternet/footer -> "viasatinternet".
- * The local preview serves content under /content, which is ignored.
- * @param {string} footerPath The footer fragment path
- * @returns {string} the first path segment, or '' for a root footer
- */
-function getSiteKey(footerPath) {
-  const segments = footerPath.replace(/^\/content(?=\/)/, '').split('/').filter(Boolean);
-  return segments.length > 1 ? segments[0] : '';
-}
+import { getFragmentSite, loadFragment } from '../fragment/fragment.js';
 
 /**
  * Resolves relative image references against the footer document location
@@ -217,14 +202,12 @@ export default async function decorate(block) {
   const footer = document.createElement('div');
   while (fragment.firstElementChild) footer.append(fragment.firstElementChild);
 
-  const site = getSiteKey(footerPath);
-  if (BANDED_FOOTER_SITES.includes(site)) {
-    const prefix = 'footer';
-    block.classList.add(`footer-${site}`);
+  if (getFragmentSite(footerPath) === 'viasatinternet') {
+    block.classList.add('footer-viasatinternet');
     rebaseImages(footer, footerPath);
     decorateLinks(footer);
     updateCopyrightYear(footer);
-    buildBandedFooter(footer, prefix);
+    buildBandedFooter(footer, 'footer');
   }
 
   block.append(footer);
