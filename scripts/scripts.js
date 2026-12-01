@@ -173,7 +173,6 @@ function decorateSectionMetadata(main) {
  * Decorates the main element.
  * @param {Element} main The main element
  */
-// eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
   decorateIcons(main);
   buildAutoBlocks(main);
@@ -181,6 +180,43 @@ export function decorateMain(main) {
   decorateSectionMetadata(main);
   decorateBlocks(main);
   decorateButtons(main);
+}
+
+const ICON_TOKEN = /:([a-z][a-z0-9-]*):/;
+
+/**
+ * Turns literal ":name:" icon tokens into EDS icon spans. Published content already has
+ * <span class="icon icon-name">, but DA's WYSIWYG editor hands back raw document markup.
+ * @param {Element} main The main element
+ */
+function decorateIconTokens(main) {
+  const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => (ICON_TOKEN.test(node.nodeValue) && !node.parentElement.closest('code, pre')
+      ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((node) => {
+    // split() with a capture group alternates text and icon names: [text, name, text, ...]
+    const parts = node.nodeValue.split(new RegExp(ICON_TOKEN, 'g'));
+    node.replaceWith(...parts.map((part, i) => {
+      if (i % 2 === 0) return part;
+      const span = document.createElement('span');
+      span.className = `icon icon-${part}`;
+      return span;
+    }));
+  });
+}
+
+/**
+ * DA quick-edit (WYSIWYG) hook: re-decorates content after an inline edit. The editor renders
+ * icons as ":name:" text, so tokens become icon spans before the usual decoration runs.
+ * @param {Element} main An undecorated main, live or detached
+ */
+export async function reloadEditable(main) {
+  decorateIconTokens(main);
+  decorateMain(main);
+  await loadSections(main);
 }
 
 /**
