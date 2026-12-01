@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Icons</title>
+    <link rel="stylesheet" href="/styles/brand.css">
+    <link rel="stylesheet" href="/tools/icon-picker/icon-picker.css">
+    <script type="module" src="/tools/icon-picker/icon-picker.js"></script>
+  </head>
+  <body class="viasatinternet">
+    <main class="icon-picker">
+      <div class="icon-picker-preview" aria-hidden="true">
+        <img class="icon-picker-preview-image" src="" alt="" hidden>
+        <div class="icon-picker-preview-text">
+          <code class="icon-picker-preview-token">Hover an icon to preview it</code>
+          <p class="icon-picker-preview-note" hidden>Not previewed: preview it in DA before it will show on pages.</p>
+        </div>
+      </div>
+      <label class="icon-picker-search">
+        <span>Search icons</span>
+        <input type="search" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="icon-picker-status" role="status" aria-live="polite">Loading icons…</p>
+      <ul class="icon-picker-grid"></ul>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,139 @@
+/* Icon picker (DA Library plugin). Tokens come from /styles/brand.css (body.viasatinternet). */
+
+body.viasatinternet {
+  margin: 0;
+  background-color: var(--background-color);
+  color: var(--text-color);
+  font-family: var(--body-font-family, sans-serif);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.icon-picker {
+  --icon-picker-border: color-mix(in srgb, var(--text-color) 15%, transparent);
+  --icon-picker-hover: var(--light-color);
+  --icon-picker-focus: var(--viasat-focus);
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.icon-picker-preview {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 6rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--icon-picker-border);
+  border-radius: 0.5rem;
+  background-color: var(--icon-picker-hover);
+}
+
+.icon-picker-preview-image {
+  width: 5rem;
+  height: 5rem;
+  object-fit: contain;
+}
+
+.icon-picker-preview-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.icon-picker-preview-token {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.icon-picker-preview-note {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.icon-picker-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.icon-picker-search input {
+  padding: 0.5rem;
+  border: 1px solid var(--icon-picker-border);
+  border-radius: 0.25rem;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background-color: var(--background-color);
+}
+
+.icon-picker-status {
+  margin: 0;
+  color: var(--text-color);
+}
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.icon-picker-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem 0.25rem 0.5rem;
+  border: 1px solid var(--icon-picker-border);
+  border-radius: 0.5rem;
+  background-color: var(--background-color);
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.icon-picker-tile img {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.icon-picker-name {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.icon-picker-badge {
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid currentcolor;
+  border-radius: 1rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.icon-picker-tile:hover {
+  background-color: var(--icon-picker-hover);
+}
+
+.icon-picker-search input:focus-visible,
+.icon-picker-tile:focus-visible {
+  outline: 2px solid var(--icon-picker-focus);
+  outline-offset: 2px;
+}
+
+/* not previewed: dashed outline plus a text badge, so the state isn't shown by color alone */
+.icon-picker .is-unpreviewed .icon-picker-tile {
+  border-style: dashed;
+}
