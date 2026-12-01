@@ -40,6 +40,17 @@ if (window.trustedTypes && window.trustedTypes.createPolicy) {
   });
 }
 
+/*
+ * DA WYSIWYG (quick-edit) only: load DA's own loader before anything else starts quick-edit.
+ * With it, DA re-decorates each edit and closes the inline editor once the author moves on.
+ * Without it, DA keeps edited paragraphs as raw editors, so ":icon:" tokens show as text
+ * until the page is refreshed. Published pages never load it.
+ */
+if (new URLSearchParams(window.location.search).has('quick-edit')) {
+  // eslint-disable-next-line import/no-unresolved -- DA serves it; it can't be installed locally
+  import('https://da.live/nx/public/plugins/quick-edit/quick-edit-init.js');
+}
+
 /**
  * load fonts.css and set a session storage flag
  */
