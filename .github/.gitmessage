@@ -1,0 +1,12 @@
+# <type>(<scope>): <subject>
+#
+# - <what changed and why, one bullet per point>
+#
+# Refs #<issue>   (or: Fix #<issue>)
+#
+# Subject: lowercase, imperative ("add", not "added"), no period, 72 characters max.
+# Types:   feat fix docs style refactor perf test build ci chore revert
+# Scope:   the area changed, e.g. blocks, scripts, styles, tools, git
+# Example: fix(cards-plans): keep price on one line at narrow widths
+#
+# Lines starting with # are ignored. Checked by commitlint on commit and in CI.
