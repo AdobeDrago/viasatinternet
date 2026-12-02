@@ -54,7 +54,9 @@ jobs:
     - name: Drago standards report
       if: always()
       continue-on-error: true
-      run: node tools/lint/standards-score.mjs >> "$GITHUB_STEP_SUMMARY"
+      run: |
+        node tools/lint/standards-score.mjs >> "$GITHUB_STEP_SUMMARY"
+        node tools/lint/standards-score.mjs --notice
 
   badge:
     # Publishes the standards score for the README badge, from main only.

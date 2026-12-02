@@ -4,6 +4,7 @@
  * eds-design-standards) and prints a Markdown report with a percentage and a letter grade.
  *   node tools/lint/standards-score.mjs                     report to stdout
  *   node tools/lint/standards-score.mjs --json score.json   also write a shields.io badge file
+ *   node tools/lint/standards-score.mjs --notice            one-line GitHub Actions notice instead
  *
  * Intentional exceptions: add a comment with a reason on the line itself or the line above:
  *   CSS: /* drago-allow no-hardcoded-color -- logo color is fixed by the brand guide *\/
@@ -278,8 +279,26 @@ export function report({
   return `${lines.join('\n')}\n`;
 }
 
+/** One-line GitHub Actions annotation, shown in the pull request's checks. */
+export function notice({ score, grade: letter, results }) {
+  const findings = results.flatMap((r) => r.findings);
+  const open = findings.filter((f) => !f.allowed).length;
+  const allowed = findings.length - open;
+  // workflow-command escaping: %, CR, LF everywhere; also : and , in properties
+  const data = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  const property = (text) => data(text).replace(/:/g, '%3A').replace(/,/g, '%2C');
+  const title = property(`Drago standards: ${score}% (${letter})`);
+  return `::notice title=${title}::${open} findings in ${results.length} blocks, `
+    + `${allowed} allowed with a reason. Report only; it doesn't block merging. `
+    + 'Full report on the run\'s Summary page.\n';
+}
+
 function main() {
   const result = scoreBlocks('.');
+  if (process.argv.includes('--notice')) {
+    process.stdout.write(notice(result));
+    return;
+  }
   process.stdout.write(report(result));
   const jsonAt = process.argv.indexOf('--json');
   if (jsonAt > -1 && process.argv[jsonAt + 1]) {
