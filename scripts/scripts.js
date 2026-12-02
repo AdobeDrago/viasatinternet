@@ -5,6 +5,7 @@ import {
   decorateSections,
   decorateBlocks,
   decorateTemplateAndTheme,
+  getMetadata,
   waitForFirstImage,
   loadSection,
   loadSections,
@@ -184,7 +185,6 @@ function decorateSectionMetadata(main) {
  * Decorates the main element.
  * @param {Element} main The main element
  */
-// eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
   decorateIcons(main);
   buildAutoBlocks(main);
@@ -194,12 +194,37 @@ export function decorateMain(main) {
   decorateButtons(main);
 }
 
+/** Resolve the authored nav to a local fragment path, defaulting to the root nav. */
+export function getNavPath() {
+  try {
+    const { pathname } = new URL(getMetadata('nav') || '/nav', window.location);
+    return /^\/(?![/\\])/.test(pathname) ? pathname : null;
+  } catch {
+    return null;
+  }
+}
+
+function preloadNav(doc) {
+  if (!doc.querySelector('body > header')) return;
+  const path = getNavPath();
+  if (!path) return;
+
+  const link = doc.createElement('link');
+  link.rel = 'preload';
+  link.as = 'fetch';
+  link.href = `${path}.plain.html`;
+  link.crossOrigin = 'anonymous'; // Match the fragment loader's same-origin fetch credentials.
+  link.fetchPriority = 'low';
+  doc.head.append(link);
+}
+
 /**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
  */
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
+  preloadNav(doc);
   decorateTemplateAndTheme();
   // site themes that only apply to some pages (Metadata "Template"), loaded before first paint
   if (document.body.classList.contains('studio-0101')) {

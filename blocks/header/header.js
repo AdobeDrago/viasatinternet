@@ -1,4 +1,5 @@
 import { getMetadata } from '../../scripts/aem.js';
+import { getNavPath } from '../../scripts/scripts.js';
 import { getFragmentSite, loadFragment } from '../fragment/fragment.js';
 
 // media query match that indicates mobile/tablet width
@@ -268,8 +269,7 @@ function watchScroll(block, nav) {
  */
 export default async function decorate(block) {
   // load nav as fragment
-  const navMeta = getMetadata('nav');
-  const navPath = navMeta ? new URL(navMeta, window.location).pathname : '/nav';
+  const navPath = getNavPath();
   const fragment = await loadFragment(navPath);
   if (!fragment?.firstElementChild) return;
   const site = getFragmentSite(navPath);
