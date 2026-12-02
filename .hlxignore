@@ -9,3 +9,5 @@ sync-block-collection.sh
 import-work/
 node_modules/
 docs/
+tools/lint/
+*.config.mjs

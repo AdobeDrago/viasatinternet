@@ -3,5 +3,10 @@ Please always provide the [GitHub issue(s)](../issues) your PR is for, as well a
 Fix #<gh-issue-id>
 
 Test URLs:
-- Before: https://main--viasatinternet--AdobeDrago.aem.live/
-- After: https://<branch>--viasatinternet--AdobeDrago.aem.live/
+- Before: https://main--viasatinternet--AdobeDrago.aem.page/
+- After: https://<branch>--viasatinternet--AdobeDrago.aem.page/
+
+Checklist:
+- [ ] The After link uses this branch's `.aem.page` preview (the PR check requires it)
+- [ ] Ran `npm i` once after pulling, so the git hooks (lint, commitlint, commit template) are on
+- [ ] `npm run check` passes

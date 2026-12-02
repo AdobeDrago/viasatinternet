@@ -1,14 +1,85 @@
-name: Build
-on: [push]
+name: Code checks
+on:
+  push:
+    branches-ignore: [badges] # the score branch holds only a JSON file
+  pull_request:
+    # `edited` re-runs the checks when the PR description changes (preview-link check)
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0 # git hooks are for local commits; CI runs the same checks directly
 
 jobs:
-  build:
+  checks:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - name: Use Node.js 20
-      uses: actions/setup-node@v7
+      with:
+        fetch-depth: 0 # commitlint needs the commit range
+    - uses: actions/setup-node@v7
       with:
         node-version: 24
+        cache: npm
     - run: npm ci
-    - run: npm run lint
+
+    # Hard gates: these fail the build.
+    - name: Lint and project checks
+      run: npm run check
+    - name: Commit messages (push)
+      if: github.event_name == 'push'
+      env:
+        BEFORE: ${{ github.event.before }}
+        AFTER: ${{ github.sha }}
+      run: |
+        if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+          || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          npx commitlint --last
+        else
+          npx commitlint --from "$BEFORE" --to "$AFTER"
+        fi
+    - name: Commit messages (pull request)
+      if: github.event_name == 'pull_request'
+      env:
+        BASE: ${{ github.event.pull_request.base.sha }}
+        HEAD: ${{ github.event.pull_request.head.sha }}
+      run: npx commitlint --from "$BASE" --to "$HEAD"
+    - name: Branch preview link in PR description
+      if: github.event_name == 'pull_request'
+      run: npm run check:pr
+
+    # Soft check: graded report on the run's summary page; never fails the build.
+    - name: Drago standards report
+      if: always()
+      continue-on-error: true
+      run: |
+        node tools/lint/standards-score.mjs >> "$GITHUB_STEP_SUMMARY"
+        node tools/lint/standards-score.mjs --notice
+
+  badge:
+    # Publishes the standards score for the README badge, from main only.
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    continue-on-error: true # if the org blocks write access, only the badge goes stale
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - name: Score
+      run: node tools/lint/standards-score.mjs --json "$RUNNER_TEMP/standards.json" > /dev/null
+    - name: Publish to the badges branch
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git checkout --orphan badges
+        git rm -rf --quiet .
+        cp "$RUNNER_TEMP/standards.json" standards.json
+        git add standards.json
+        git commit --quiet -m "chore(badges): update standards score"
+        git push --force origin badges

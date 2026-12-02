@@ -1,5 +1,10 @@
-# Your Project's Title...
-Your project's description...
+# Viasat Internet
+
+[![Code checks](https://img.shields.io/github/actions/workflow/status/AdobeDrago/viasatinternet/main.yaml?branch=main&label=code%20checks&style=for-the-badge)](https://github.com/AdobeDrago/viasatinternet/actions/workflows/main.yaml)
+[![Drago standards](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FAdobeDrago%2Fviasatinternet%2Fbadges%2Fstandards.json&style=for-the-badge)](https://github.com/AdobeDrago/viasatinternet/actions/workflows/main.yaml?query=branch%3Amain)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow?style=for-the-badge)](https://www.conventionalcommits.org/en/v1.0.0/)
+
+Viasat Internet site on AEM Edge Delivery Services, authored in DA.
 
 ## Environments
 - Preview: https://main--viasatinternet--AdobeDrago.aem.page/
@@ -19,11 +24,25 @@ Before using the aem-boilerplate, we recommend you to go through the documentati
 npm i
 ```
 
-## Linting
+## Code checks
+
+`npm i` also installs git hooks ([husky](https://typicode.github.io/husky/)). They run on every commit, and CI runs the same checks on every push and pull request.
+
+| When | Check | Blocks? |
+| --- | --- | --- |
+| `git commit` | ESLint and stylelint on staged files, zero warnings | yes |
+| `git commit` | Project checks: `scripts/aem.js` unchanged, no merge markers, devDependencies only, no `.DS_Store`/`.env`/`node_modules` | yes |
+| `git commit` | Commit message follows [Conventional Commits](https://www.conventionalcommits.org/), subject 72 characters max | yes |
+| `git checkout` | Sets `.github/.gitmessage` as your commit template (unless you have a global one) | no |
+| Pull request | Description links the branch preview, `https://{branch}--viasatinternet--adobedrago.aem.page/{path}` | yes |
+| CI | **Drago standards report**: grades every block against the Drago EDS standards and posts it on the run's summary page; `main` updates the badge | no |
 
 ```sh
-npm run lint
+npm run lint        # everything the commit hook and CI check
+npm run standards   # the graded standards report, locally
 ```
+
+**Intentional exceptions.** For the standards report, add a comment with a reason on the line or the line above: `/* drago-allow no-hardcoded-color -- logo color is fixed by the brand guide */` (CSS) or `// drago-allow js-import-extensions -- remote module` (JS). For ESLint, use `// eslint-disable-next-line <rule> -- reason`. To skip the local hooks once, `git commit --no-verify`; CI still runs every check.
 
 ## Local development
 
