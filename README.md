@@ -34,6 +34,7 @@ npm i
 | `git commit` | Project checks: `scripts/aem.js` unchanged, no merge markers, devDependencies only, no `.DS_Store`/`.env`/`node_modules` | yes |
 | `git commit` | Commit message follows [Conventional Commits](https://www.conventionalcommits.org/), subject 72 characters max | yes |
 | `git checkout` | Sets `.github/.gitmessage` as your commit template (unless you have a global one) | no |
+| Pull request | Title follows Conventional Commits, since squash merges use it as the commit on `main` (72 characters max, including ` (#NN)`) | yes |
 | Pull request | Description links the branch preview, `https://{branch}--viasatinternet--adobedrago.aem.page/{path}` | yes |
 | CI | **Drago standards report**: grades every block against the Drago EDS standards and posts it on the run's summary page; `main` updates the badge | no |
 
