@@ -1,5 +1,5 @@
 import { getMetadata } from '../../scripts/aem.js';
-import { loadFragment } from '../fragment/fragment.js';
+import { getFragmentSite, loadFragment } from '../fragment/fragment.js';
 
 // media query match that indicates mobile/tablet width
 const isDesktop = window.matchMedia('(min-width: 900px)');
@@ -89,15 +89,24 @@ function toggleMenu(nav, navSections, forceExpanded = null) {
 // scroll offset (px) after which the utility bar collapses while scrolling down
 const UTILITY_COLLAPSE_OFFSET = 10;
 
-/**
- * Derives a site key from the nav path, e.g. /viasatinternet/nav -> "viasatinternet".
- * The local preview serves content under /content, which is ignored.
- * @param {string} navPath The nav fragment path
- * @returns {string} the first path segment, or '' for a root nav
- */
-function getSiteKey(navPath) {
-  const segments = navPath.replace(/^\/content(?=\/)/, '').split('/').filter(Boolean);
-  return segments.length > 1 ? segments[0] : '';
+// The utility-first nav document puts the account link in a separate section.
+// Arrange it like the brand-first document before applying the shared nav behavior.
+function normalizeUtilityFirstNav(fragment) {
+  const [utility, account, brand, links, tools] = fragment.children;
+  const switches = utility?.querySelector('.default-content-wrapper > ul');
+  const logo = brand?.querySelector('.icon-logo img');
+  if (!switches || !logo || !links?.querySelector('ul')) return;
+
+  const accountList = document.createElement('ul');
+  account.querySelectorAll('a').forEach((link) => {
+    const item = document.createElement('li');
+    item.append(link);
+    accountList.append(item);
+  });
+  if (accountList.childElementCount) switches.after(accountList);
+  if (!logo.alt) logo.alt = 'Viasat';
+  account.remove();
+  fragment.prepend(brand, links, tools || document.createElement('div'));
 }
 
 /**
@@ -262,6 +271,9 @@ export default async function decorate(block) {
   const navMeta = getMetadata('nav');
   const navPath = navMeta ? new URL(navMeta, window.location).pathname : '/nav';
   const fragment = await loadFragment(navPath);
+  if (!fragment?.firstElementChild) return;
+  const site = getFragmentSite(navPath);
+  if (site === 'viasatinternet') normalizeUtilityFirstNav(fragment);
 
   // decorate nav DOM
   block.textContent = '';
@@ -273,13 +285,12 @@ export default async function decorate(block) {
   const classes = ['brand', 'sections', 'tools', 'utility', 'sticky'];
   classes.forEach((c, i) => {
     const section = nav.children[i];
-    if (section) section.classList.add(`nav-${c}`);
+    if (section && (c !== 'sticky' || section.childElementCount)) section.classList.add(`nav-${c}`);
   });
   const navUtility = nav.querySelector('.nav-utility');
   const navSticky = nav.querySelector('.nav-sticky');
   const extended = !!(navUtility || navSticky);
   if (extended) {
-    const site = getSiteKey(navPath);
     block.classList.add('header-extended');
     if (site) block.classList.add(`header-${site}`);
     rebaseNavImages(nav, navPath);

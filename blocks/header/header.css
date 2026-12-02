@@ -343,10 +343,17 @@ header .header-viasatinternet nav .nav-brand a {
   text-decoration: none;
 }
 
-header .header-viasatinternet nav .nav-brand img {
+header .header-viasatinternet nav .nav-brand img,
+header .header-viasatinternet nav .nav-brand .icon-logo {
   display: inline-block;
   width: 128px;
   height: 56px;
+}
+
+/* The authored logo icon is white. Darken it on the solid white bar. */
+header .header-viasatinternet nav .nav-brand .icon-logo {
+  display: block;
+  filter: brightness(30%);
 }
 
 /* the bar is always solid on mobile: show the scrolled (gray) logo */
@@ -770,6 +777,10 @@ header .header-viasatinternet .nav-carousel-next::before {
 
   header .header-viasatinternet nav .nav-brand .nav-brand-logo {
     display: inline-block;
+  }
+
+  header .header-viasatinternet:not(.is-scrolled) nav .nav-brand .icon-logo {
+    filter: none;
   }
 
   header .header-viasatinternet nav .nav-brand .nav-brand-logo-alt,
