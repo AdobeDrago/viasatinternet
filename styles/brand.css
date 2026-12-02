@@ -5,6 +5,11 @@
  * Values measured from https://www.viasatinternet.com/ computed styles (see migration-work/brand.json).
  */
 
+header .header-brand-preview,
+header .header-viasatinternet {
+  --viasat-nav-gradient: linear-gradient(rgb(0 0 0 / 27%), rgb(0 0 0 / 0%)), linear-gradient(rgb(204 76 0), rgb(209 90 0 / 0%));
+}
+
 body.viasatinternet {
   /* palette (source "bm" design-system primitives) */
   --viasat-ink: #141d24; /* sem text-primary / action-neutral / dark surface-00 */

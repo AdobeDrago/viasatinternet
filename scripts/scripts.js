@@ -204,18 +204,22 @@ export function getNavPath() {
   }
 }
 
-function preloadNav(doc) {
-  if (!doc.querySelector('body > header')) return;
-  const path = getNavPath();
-  if (!path) return;
+function showHeaderBrand(doc) {
+  const header = doc.querySelector('body > header');
+  if (!header || header.childElementCount || getNavPath() !== '/nav') return;
 
-  const link = doc.createElement('link');
-  link.rel = 'preload';
-  link.as = 'fetch';
-  link.href = `${path}.plain.html`;
-  link.crossOrigin = 'anonymous'; // Match the fragment loader's same-origin fetch credentials.
-  link.fetchPriority = 'low';
-  doc.head.append(link);
+  const bar = doc.createElement('div');
+  bar.className = 'header-brand-preview';
+  const home = doc.createElement('a');
+  home.href = '/';
+  const logo = doc.createElement('img');
+  logo.src = `${window.hlx.codeBasePath}/icons/logo.svg`;
+  logo.alt = 'Viasat home';
+  logo.width = 128;
+  logo.height = 56;
+  home.append(logo);
+  bar.append(home);
+  header.append(bar);
 }
 
 /**
@@ -224,13 +228,13 @@ function preloadNav(doc) {
  */
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
-  preloadNav(doc);
   decorateTemplateAndTheme();
   // site themes that only apply to some pages (Metadata "Template"), loaded before first paint
   if (document.body.classList.contains('studio-0101')) {
     await loadCSS(`${window.hlx.codeBasePath}/styles/studio-0101.css`);
   }
   if (document.body.classList.contains('viasatinternet')) {
+    showHeaderBrand(doc);
     await loadCSS(`${window.hlx.codeBasePath}/styles/viasatinternet.css`);
   }
   const main = doc.querySelector('main');
@@ -255,7 +259,19 @@ async function loadEager(doc) {
  * @param {Element} doc The container element
  */
 async function loadLazy(doc) {
-  loadHeader(doc.querySelector('body > header'));
+  const header = doc.querySelector('body > header');
+  if (header) {
+    loadHeader(header).then((block) => {
+      const preview = header.querySelector(':scope > .header-brand-preview');
+      const nav = block.querySelector('nav');
+      if (!preview || !nav) return;
+      if (preview.contains(doc.activeElement)) {
+        const nextLink = nav.querySelector('.nav-brand a[href]') || nav.querySelector('button');
+        nextLink?.focus({ preventScroll: true });
+      }
+      preview.remove();
+    });
+  }
 
   const main = doc.querySelector('main');
   await loadSections(main);

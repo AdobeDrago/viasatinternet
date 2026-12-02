@@ -744,7 +744,7 @@ header .header-viasatinternet .nav-carousel-next::before {
   /* main bar: transparent gradient over the hero, white layer fades in when scrolled */
   header .header-viasatinternet .nav-bar {
     background-color: transparent;
-    background-image: linear-gradient(rgb(0 0 0 / 27%), rgb(0 0 0 / 0%)), linear-gradient(rgb(204 76 0), rgb(209 90 0 / 0%));
+    background-image: var(--viasat-nav-gradient);
     color: #fff;
   }
 
