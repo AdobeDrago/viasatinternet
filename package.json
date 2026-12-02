@@ -13,7 +13,7 @@
     "check:pr": "node tools/lint/pr-checks.mjs",
     "standards": "node tools/lint/standards-score.mjs",
     "check": "npm run lint",
-    "prepare": "husky"
+    "prepare": "husky && sh .husky/post-checkout"
   },
   "repository": {
     "type": "git",
