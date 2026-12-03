@@ -253,6 +253,16 @@ export function badge({ score, grade: letter }) {
   };
 }
 
+/** Priority marker; the Actions summary can't color text. Green is reserved for 100%. */
+export function marker(percent) {
+  if (percent >= 100) return '🟢';
+  if (percent >= 80) return '🟡';
+  return percent >= 60 ? '🟠' : '🔴';
+}
+
+/** Rounds down, so a rule with any failing block never shows as 100%. */
+const percentOf = (passing, total) => (total ? Math.floor((passing / total) * 100) : 100);
+
 export function report({
   score, grade: letter, rules, results,
 }) {
@@ -261,14 +271,31 @@ export function report({
   const lines = [
     '## Drago standards report',
     '',
-    `**Score: ${score}% (${letter})**. ${results.length} blocks, ${open.length} findings, ${allowed.length} allowed with a reason.`,
+    `${marker(score)} **Score: ${score}% (${letter})**. ${results.length} blocks, ${open.length} findings, ${allowed.length} allowed with a reason.`,
     'This check reports only; it never blocks a merge.',
     '',
-    '| Rule | Weight | Blocks passing |',
-    '| --- | --- | --- |',
-    ...rules.map((r) => `| \`${r.rule}\`: ${r.title} | ${r.weight} | ${r.passing} / ${r.total} |`),
+    '| | Rule | Weight | Blocks passing |',
+    '| --- | --- | --- | --- |',
+    ...rules.map((r) => {
+      const percent = percentOf(r.passing, r.total);
+      return `| ${marker(percent)} | \`${r.rule}\`: ${r.title} | ${r.weight} | ${r.passing} / ${r.total} (${percent}%) |`;
+    }),
+    '',
+    '🟢 100%, done · 🟡 80–99%, low priority · 🟠 60–79%, medium · 🔴 under 60%, high',
     '',
   ];
+  // Low priority: rules a few blocks away from 100%, with the blocks to fix.
+  const nearly = rules.filter((r) => marker(percentOf(r.passing, r.total)) === '🟡');
+  if (nearly.length) {
+    lines.push('**Quick wins** (🟡 rules, a few blocks to fix):', '');
+    nearly.forEach((r) => {
+      const blocks = results
+        .filter((b) => b.findings.some((f) => f.rule === r.rule && !f.allowed))
+        .map((b) => `\`${b.block}\``);
+      lines.push(`- \`${r.rule}\`: ${blocks.join(', ')}`);
+    });
+    lines.push('');
+  }
   results.filter((r) => r.findings.some((f) => !f.allowed)).forEach((r) => {
     const items = r.findings.filter((f) => !f.allowed);
     lines.push(`<details><summary><code>${r.block}</code>: ${items.length} findings</summary>`, '');
