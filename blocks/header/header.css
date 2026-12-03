@@ -337,30 +337,6 @@ header .header-viasatinternet .nav-brand {
   font-weight: 400;
 }
 
-header .header-viasatinternet nav .nav-brand a {
-  display: block;
-  line-height: 0;
-  text-decoration: none;
-}
-
-header .header-viasatinternet nav .nav-brand img,
-header .header-viasatinternet nav .nav-brand .icon-logo {
-  display: inline-block;
-  width: 128px;
-  height: 56px;
-}
-
-/* The authored logo icon is white. Darken it on the solid white bar. */
-header .header-viasatinternet nav .nav-brand .icon-logo {
-  display: block;
-  filter: brightness(30%);
-}
-
-/* the bar is always solid on mobile: show the scrolled (gray) logo */
-header .header-viasatinternet nav .nav-brand .nav-brand-logo {
-  display: none;
-}
-
 /* hamburger: icon swap (no morph), like the source */
 header .header-viasatinternet nav .nav-hamburger {
   height: 40px;
@@ -696,6 +672,10 @@ header .header-viasatinternet .nav-carousel-next::before {
     min-height: 0;
   }
 
+  header:has(.header-viasatinternet):not(:has(.nav-utility)) {
+    height: 0;
+  }
+
   header .header-viasatinternet .nav-wrapper {
     position: fixed;
     top: 0;
@@ -715,7 +695,7 @@ header .header-viasatinternet .nav-carousel-next::before {
     transition: grid-template-rows 0.2s;
   }
 
-  header .header-viasatinternet.is-utility-hidden .nav-utility {
+  header.is-utility-hidden .header-viasatinternet .nav-utility {
     grid-template-rows: 0fr;
   }
 
@@ -757,11 +737,11 @@ header .header-viasatinternet .nav-carousel-next::before {
     transition: opacity 0.2s;
   }
 
-  header .header-viasatinternet.is-scrolled .nav-bar {
+  header.is-scrolled .header-viasatinternet .nav-bar {
     color: var(--vi-ink);
   }
 
-  header .header-viasatinternet.is-scrolled .nav-bar::before {
+  header.is-scrolled .header-viasatinternet .nav-bar::before {
     opacity: 1;
   }
 
@@ -773,23 +753,6 @@ header .header-viasatinternet .nav-carousel-next::before {
     height: 92px;
     margin: 0 auto;
     padding: 0 24px;
-  }
-
-  header .header-viasatinternet nav .nav-brand .nav-brand-logo {
-    display: inline-block;
-  }
-
-  header .header-viasatinternet:not(.is-scrolled) nav .nav-brand .icon-logo {
-    filter: none;
-  }
-
-  header .header-viasatinternet nav .nav-brand .nav-brand-logo-alt,
-  header .header-viasatinternet.is-scrolled nav .nav-brand .nav-brand-logo {
-    display: none;
-  }
-
-  header .header-viasatinternet.is-scrolled nav .nav-brand .nav-brand-logo-alt {
-    display: inline-block;
   }
 
   header .header-viasatinternet nav .nav-sections {
@@ -820,7 +783,7 @@ header .header-viasatinternet .nav-carousel-next::before {
     transition: transform 0.2s cubic-bezier(0.7, 0, 0.84, 0), opacity 0.15s ease-in, visibility 0s linear 0.2s;
   }
 
-  header .header-viasatinternet.is-scrolled .nav-sticky-bar {
+  header.is-scrolled .header-viasatinternet .nav-sticky-bar {
     opacity: 1;
     visibility: visible;
     transform: none;
@@ -912,17 +875,17 @@ header .header-viasatinternet .nav-carousel-next::before {
     background-color: var(--vi-surface);
   }
 
-  header .header-viasatinternet.is-scrolled nav .nav-tools a:any-link {
+  header.is-scrolled .header-viasatinternet nav .nav-tools a:any-link {
     background-color: transparent;
     background-image: var(--vi-cta-gradient);
     color: #fff;
   }
 
-  header .header-viasatinternet.is-scrolled nav .nav-sections a:any-link:hover {
+  header.is-scrolled .header-viasatinternet nav .nav-sections a:any-link:hover {
     background-color: rgb(20 29 36 / 8%);
   }
 
-  header .header-viasatinternet.is-scrolled nav .nav-tools a:any-link:hover {
+  header.is-scrolled .header-viasatinternet nav .nav-tools a:any-link:hover {
     background-image: var(--vi-cta-gradient-hover);
   }
 }

@@ -1,6 +1,7 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { getNavPath } from '../../scripts/scripts.js';
-import { getFragmentSite, loadFragment } from '../fragment/fragment.js';
+import { readViasatNav, watchHeaderScroll } from '../../scripts/nav.js';
+import { decorateFragment, getFragmentSite, loadFragment } from '../fragment/fragment.js';
 
 // media query match that indicates mobile/tablet width
 const isDesktop = window.matchMedia('(min-width: 900px)');
@@ -85,29 +86,6 @@ function toggleMenu(nav, navSections, forceExpanded = null) {
     window.removeEventListener('keydown', closeOnEscape);
     nav.removeEventListener('focusout', closeOnFocusLost);
   }
-}
-
-// scroll offset (px) after which the utility bar collapses while scrolling down
-const UTILITY_COLLAPSE_OFFSET = 10;
-
-// The utility-first nav document puts the account link in a separate section.
-// Arrange it like the brand-first document before applying the shared nav behavior.
-function normalizeUtilityFirstNav(fragment) {
-  const [utility, account, brand, links, tools] = fragment.children;
-  const switches = utility?.querySelector('.default-content-wrapper > ul');
-  const logo = brand?.querySelector('.icon-logo img');
-  if (!switches || !logo || !links?.querySelector('ul')) return;
-
-  const accountList = document.createElement('ul');
-  account.querySelectorAll('a').forEach((link) => {
-    const item = document.createElement('li');
-    item.append(link);
-    accountList.append(item);
-  });
-  if (accountList.childElementCount) switches.after(accountList);
-  if (!logo.alt) logo.alt = 'Viasat';
-  account.remove();
-  fragment.prepend(brand, links, tools || document.createElement('div'));
 }
 
 /**
@@ -237,43 +215,18 @@ function buildStickyBar(section) {
 }
 
 /**
- * Toggles the scrolled state (solid header, sticky bar) and collapses the
- * utility bar while scrolling down.
- * @param {Element} block The header block
- * @param {Element} nav The main nav bar, whose height is the scrolled threshold
- */
-function watchScroll(block, nav) {
-  let lastY = window.scrollY;
-  let ticking = false;
-  const update = () => {
-    ticking = false;
-    const y = window.scrollY;
-    block.classList.toggle('is-scrolled', y > nav.offsetHeight);
-    if (y <= UTILITY_COLLAPSE_OFFSET) block.classList.remove('is-utility-hidden');
-    else if (y > lastY) block.classList.add('is-utility-hidden');
-    else if (y < lastY) block.classList.remove('is-utility-hidden');
-    lastY = y;
-  };
-  window.addEventListener('scroll', () => {
-    if (!ticking) {
-      ticking = true;
-      window.requestAnimationFrame(update);
-    }
-  }, { passive: true });
-  update();
-}
-
-/**
  * loads and decorates the header, mainly the nav
  * @param {Element} block The header block element
  */
 export default async function decorate(block) {
   // load nav as fragment
   const navPath = getNavPath();
-  const fragment = await loadFragment(navPath);
+  if (!navPath) return;
+  const site = document.body.classList.contains('viasatinternet') ? 'viasatinternet' : getFragmentSite(navPath);
+  const fragment = site === 'viasatinternet'
+    ? await decorateFragment((await readViasatNav(navPath))?.cloneNode(true))
+    : await loadFragment(navPath);
   if (!fragment?.firstElementChild) return;
-  const site = getFragmentSite(navPath);
-  if (site === 'viasatinternet') normalizeUtilityFirstNav(fragment);
 
   // decorate nav DOM
   block.textContent = '';
@@ -289,7 +242,7 @@ export default async function decorate(block) {
   });
   const navUtility = nav.querySelector('.nav-utility');
   const navSticky = nav.querySelector('.nav-sticky');
-  const extended = !!(navUtility || navSticky);
+  const extended = site === 'viasatinternet' || !!(navUtility || navSticky);
   if (extended) {
     block.classList.add('header-extended');
     if (site) block.classList.add(`header-${site}`);
@@ -301,9 +254,9 @@ export default async function decorate(block) {
   const brandLink = navBrand.querySelector('.button');
   if (brandLink) {
     brandLink.className = '';
-    brandLink.closest('.button-container').className = '';
+    brandLink.closest('.button-container')?.classList.remove('button-container');
   }
-  if (extended) decorateBrandLogos(navBrand);
+  if (extended && site !== 'viasatinternet') decorateBrandLogos(navBrand);
 
   const navSections = nav.querySelector('.nav-sections');
   if (navSections && extended) {
@@ -385,5 +338,5 @@ export default async function decorate(block) {
     navWrapper.append(buildStickyBar(navSticky));
   }
   block.append(navWrapper);
-  if (extended) watchScroll(block, nav);
+  if (extended) watchHeaderScroll(block.parentElement);
 }

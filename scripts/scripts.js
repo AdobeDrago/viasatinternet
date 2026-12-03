@@ -204,24 +204,6 @@ export function getNavPath() {
   }
 }
 
-function showHeaderBrand(doc) {
-  const header = doc.querySelector('body > header');
-  if (!header || header.childElementCount || getNavPath() !== '/nav') return;
-
-  const bar = doc.createElement('div');
-  bar.className = 'header-brand-preview';
-  const home = doc.createElement('a');
-  home.href = '/';
-  const logo = doc.createElement('img');
-  logo.src = `${window.hlx.codeBasePath}/icons/logo.svg`;
-  logo.alt = 'Viasat home';
-  logo.width = 128;
-  logo.height = 56;
-  home.append(logo);
-  bar.append(home);
-  header.append(bar);
-}
-
 /**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
@@ -234,7 +216,10 @@ async function loadEager(doc) {
     await loadCSS(`${window.hlx.codeBasePath}/styles/studio-0101.css`);
   }
   if (document.body.classList.contains('viasatinternet')) {
-    showHeaderBrand(doc);
+    // The hero and nav fetch can proceed independently.
+    import('./nav.js')
+      .then(({ showHeaderBrand }) => showHeaderBrand(doc.querySelector('body > header'), getNavPath()))
+      .catch(() => { /* The lazy header retries failed requests. */ });
     await loadCSS(`${window.hlx.codeBasePath}/styles/viasatinternet.css`);
   }
   const main = doc.querySelector('main');
@@ -266,7 +251,8 @@ async function loadLazy(doc) {
       const nav = block.querySelector('nav');
       if (!preview || !nav) return;
       if (preview.contains(doc.activeElement)) {
-        const nextLink = nav.querySelector('.nav-brand a[href]') || nav.querySelector('button');
+        const nextLink = [...nav.querySelectorAll('.nav-brand a[href]')]
+          .find((link) => link.getClientRects().length) || nav.querySelector('button');
         nextLink?.focus({ preventScroll: true });
       }
       preview.remove();

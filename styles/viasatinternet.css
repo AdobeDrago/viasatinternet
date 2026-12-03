@@ -40,47 +40,6 @@ body.viasatinternet {
   line-height: var(--body-line-height);
 }
 
-/* The root nav's home link appears with the page while its authored menu loads. */
-:where(body.viasatinternet) header > .header-brand-preview {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  height: var(--nav-height);
-  padding-inline: 16px;
-  background: var(--viasat-white);
-  pointer-events: none;
-}
-
-:where(body.viasatinternet) .header-brand-preview a {
-  line-height: 0;
-  pointer-events: auto;
-}
-
-:where(body.viasatinternet) .header-brand-preview img {
-  display: block;
-  filter: brightness(30%);
-}
-
-@media (width >= 900px) {
-  :where(body.viasatinternet) header:has(> .header-brand-preview) {
-    height: 44px;
-  }
-
-  :where(body.viasatinternet) header > .header-brand-preview {
-    box-sizing: content-box;
-    border-top: 44px solid var(--viasat-ink);
-    height: 92px;
-    padding-inline: max(24px, calc((100% - var(--viasat-content-max-width)) / 2));
-    background: var(--viasat-nav-gradient);
-  }
-
-  :where(body.viasatinternet) .header-brand-preview img {
-    filter: none;
-  }
-}
-
 /* dark navy, orange band and photo heroes: light text, links and buttons */
 :where(body.viasatinternet) main .section.dark,
 :where(body.viasatinternet) main .section.orange,

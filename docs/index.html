@@ -93,7 +93,8 @@ td.ok{color:var(--ok);font-weight:600}td.warn{color:var(--warn);font-weight:600}
 <div class="note">Plans, Installation, Add-ons and Satellite internet pages are not migrated, so those links return 404 on the EDS site until those pages are built.</div></section>
 
 <section id="header-footer"><h2>Header &amp; footer</h2>
-<p><b>Header.</b> <code>header</code> block loads <code>/nav</code>; the 5 fragment sections become utility links, utility end, brand, main links and tools. Desktop (≥900px): fixed header, utility bar 44px, main bar 92px with gradient. Below 900px: 64px bar with a menu button. The logo is the white SVG <code>/icons/logo.svg</code> authored as <code>:logo:</code>.</p>
+<p><b>Header.</b> The page metadata field <code>nav</code> selects the navigation document and defaults to <code>/nav</code>. In the root document, the five sections contain utility links, account links, brand, main links and tools.</p>
+<p>In DA, open the selected nav document and edit its brand section. Insert one image for all header states, or add the desktop hero artwork first and the artwork for the solid header second. The second image appears on scroll and on mobile. Give the images descriptive alt text. To change where a logo goes, edit its link. You can link both images together or give each its own link. An unlinked image stays unlinked. Preview or publish the nav document to update both the early logo and the full menu. Existing documents can keep their single <code>:logo:</code> icon.</p>
 <p><b>Footer.</b> <code>footer</code> block loads <code>/footer</code>: logo, four columns (Get Viasat, Explore, Support, Follow us) and a legal row (copyright, Legal, Privacy, Do not sell or share, Accessibility). The "Do not sell or share" link is a placeholder <code>#</code>.</p></section>
 
 <section id="blocks"><h2>Content blocks</h2>

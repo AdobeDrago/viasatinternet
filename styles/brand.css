@@ -118,3 +118,99 @@ body.viasatinternet {
     --heading-line-height-xxl: 56px;
   }
 }
+
+/* Allow the authored preview to paint while the page theme loads. */
+body.viasatinternet:not(.appear):has(> header > .header-brand-preview) {
+  display: block;
+  visibility: hidden;
+}
+
+header .nav-brand-art :is(p, a, picture, .icon) {
+  display: block;
+  margin: 0;
+  line-height: 0;
+  text-decoration: none;
+}
+
+header .nav-brand-art:is(.nav-brand, .header-brand-preview) :is(img, .icon) {
+  display: block;
+  width: 128px;
+  height: 56px;
+  object-fit: contain;
+}
+
+/* The legacy white icon takes the solid header color. Uploaded artwork keeps its colors. */
+header .nav-brand-art .nav-logo-monochrome {
+  background-color: #203944;
+  mask: var(--nav-logo-image) center / contain no-repeat;
+  forced-color-adjust: none;
+}
+
+header .nav-brand-art .nav-logo-monochrome img {
+  opacity: 0;
+}
+
+@media (width < 900px) {
+  header .nav-brand-art:is(.nav-brand, .header-brand-preview) .nav-logo-rest {
+    display: none;
+  }
+}
+
+@media (width >= 900px) {
+  header:not(.is-scrolled) .nav-brand-art .nav-logo-monochrome {
+    background: none;
+    mask: none;
+  }
+
+  header:not(.is-scrolled) .nav-brand-art .nav-logo-monochrome img {
+    opacity: 1;
+  }
+
+  header:not(.is-scrolled) .nav-brand-art:is(.nav-brand, .header-brand-preview) .nav-logo-solid,
+  header.is-scrolled .nav-brand-art:is(.nav-brand, .header-brand-preview) .nav-logo-rest {
+    display: none;
+  }
+}
+
+/* The preview contains the brand section from the page's selected nav document. */
+:where(body.viasatinternet) header > .header-brand-preview {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  height: var(--nav-height);
+  padding-inline: 16px;
+  background: var(--viasat-white);
+  pointer-events: none;
+  visibility: visible;
+}
+
+:where(body.viasatinternet) .header-brand-preview a {
+  pointer-events: auto;
+}
+
+@media (width >= 900px) {
+  :where(body.viasatinternet) header:has(> .header-brand-preview) {
+    height: 0;
+  }
+
+  :where(body.viasatinternet) header > .header-brand-preview {
+    box-sizing: content-box;
+    height: 92px;
+    padding-inline: max(24px, calc((100% - var(--viasat-content-max-width)) / 2));
+    background: var(--viasat-nav-gradient);
+  }
+
+  :where(body.viasatinternet) header:has(> .header-brand-preview.has-utility) {
+    height: 44px;
+  }
+
+  :where(body.viasatinternet) header:not(.is-utility-hidden) > .header-brand-preview.has-utility {
+    border-top: 44px solid var(--viasat-ink);
+  }
+
+  :where(body.viasatinternet) header.is-scrolled > .header-brand-preview {
+    background: var(--viasat-white);
+  }
+}

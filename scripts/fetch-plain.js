@@ -17,3 +17,24 @@ export default async function fetchPlain(path) {
   }
   return resp;
 }
+
+/** Read the authored fragment without loading its blocks. */
+export async function readFragment(path) {
+  if (!path || !path.startsWith('/') || path.startsWith('//')) return null;
+  const resp = await fetchPlain(path);
+  if (!resp.ok) return null;
+  const template = document.createElement('template');
+  template.innerHTML = await resp.text();
+  const base = new URL(path, window.location);
+  template.content.querySelectorAll('img[src^="./media_"]').forEach((img) => {
+    img.src = new URL(img.getAttribute('src'), base).href;
+  });
+  template.content.querySelectorAll('source[srcset^="./media_"]').forEach((source) => {
+    source.setAttribute('srcset', source.getAttribute('srcset').replace(/(^|,\s*)(\.\/media_[^\s,]+)/g, (match, prefix, url) => (
+      prefix + new URL(url, base).href
+    )));
+  });
+  const main = document.createElement('main');
+  main.append(template.content);
+  return main;
+}
