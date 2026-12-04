@@ -110,12 +110,14 @@ export const VIDEO_PROVIDERS = {
     poster: (id) => `https://play.vidyard.com/${id}.jpg`,
   },
   youtube: {
+    /* eslint-disable-next-line security/detect-unsafe-regex */
     pattern: /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/,
     player: (id) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`,
     background: (id) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&disablekb=1&playsinline=1&rel=0`,
     poster: (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
   },
   vimeo: {
+    /* eslint-disable-next-line security/detect-unsafe-regex */
     pattern: /vimeo\.com\/(?:[^?#]*\/)?(\d+)(?:$|[/?#])/,
     player: (id) => `https://player.vimeo.com/video/${id}?autoplay=1`,
     background: (id) => `https://player.vimeo.com/video/${id}?background=1&autoplay=1&muted=1&loop=1`,

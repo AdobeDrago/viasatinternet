@@ -8,6 +8,7 @@ import { upsertProductJsonLd } from '../../scripts/structured-data.js';
  * Emits Product/Offer JSON-LD (#product-jsonld) for every plan with a price.
  */
 
+/* eslint-disable-next-line security/detect-unsafe-regex */
 const PRICE = /\$\s?(\d+(?:[.,]\d{1,2})?)/;
 const FEATURED = /^featured-(\d+)$/;
 

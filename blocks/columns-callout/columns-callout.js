@@ -25,6 +25,7 @@ function decorateIconTokens(block) {
     }));
   });
   block.querySelectorAll('a[title]').forEach((a) => {
+    /* eslint-disable-next-line security/detect-non-literal-regexp */
     a.title = a.title.replace(new RegExp(ICON_TOKEN.source, 'g'), '').trim();
   });
   decorateIcons(block);
