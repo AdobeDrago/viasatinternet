@@ -13,9 +13,9 @@
   --viasat-btn-primary-bg-hover: var(--viasat-gray-100);
   --viasat-btn-secondary-fg: var(--viasat-white);
   --viasat-btn-secondary-ring: var(--viasat-white);
-  --viasat-btn-secondary-bg-hover: rgb(255 255 255 / 10%);
+  --viasat-btn-secondary-bg-hover: color-mix(in srgb, var(--viasat-white) 10%, transparent);
   --viasat-icon-filter: brightness(0) invert(1);
-  --columns-callout-bg: #00414d;
+  --columns-callout-bg: var(--viasat-teal-dark);
 }
 
 .columns-callout.neutral {

@@ -11,7 +11,7 @@
  */
 
 .table-comparison {
-  --table-comparison-divider: #d1dae0;
+  --table-comparison-divider: var(--viasat-gray-300);
   --table-comparison-shade: transparent;
   --table-comparison-card-bg: var(--table-comparison-shade);
 
@@ -23,11 +23,11 @@
 
 /* plan chart (has a CTA row): plan columns sit on the light surface */
 .table-comparison:has(.table-comparison-cta-row) {
-  --table-comparison-shade: var(--viasat-gray-100, #f2f5f8);
+  --table-comparison-shade: var(--viasat-gray-100);
 }
 
 .table-comparison.table-comparison-active-highlight {
-  --table-comparison-card-bg: var(--viasat-warm-100, #fff6e1);
+  --table-comparison-card-bg: var(--viasat-warm-100);
 }
 
 .table-comparison table {
@@ -59,7 +59,7 @@
 }
 
 .table-comparison :is(th, td).table-comparison-highlight {
-  background-color: var(--viasat-warm-100, #fff6e1);
+  background-color: var(--viasat-warm-100);
 }
 
 /* column panel: 16px column padding on top of the 16px row padding, 24px at the bottom */
@@ -98,7 +98,7 @@
 }
 
 .table-comparison thead p {
-  color: var(--viasat-text-secondary, #576775);
+  color: var(--viasat-text-secondary);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
@@ -146,7 +146,7 @@
 
 .table-comparison tbody th p:has(strong) ~ p,
 .table-comparison td p + p:not(:has(strong)) {
-  color: var(--viasat-text-secondary, #576775);
+  color: var(--viasat-text-secondary);
   font-family: var(--body-font-family);
   font-size: 14px;
   font-weight: 600;
@@ -187,13 +187,13 @@
 }
 
 .table-comparison td p.table-comparison-offer {
-  color: var(--viasat-warm-600, #df6901);
+  color: var(--viasat-warm-600);
   font-size: 16px;
   line-height: 20px;
 }
 
 .table-comparison .table-comparison-dash p {
-  color: var(--viasat-text-secondary, #576775);
+  color: var(--viasat-text-secondary);
   font-size: 14px;
   line-height: 20px;
 }
@@ -218,11 +218,11 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background-color: var(--viasat-gray-600, #8697a5);
+  background-color: var(--viasat-gray-600);
 }
 
 .table-comparison:has(.icon-check-none) td.table-comparison-highlight .icon-check {
-  background-color: var(--viasat-warm-600, #df6901);
+  background-color: var(--viasat-warm-600);
 }
 
 .table-comparison:has(.icon-check-none) td .icon.icon-check-none {
@@ -237,7 +237,7 @@
   content: '';
   width: 20px;
   height: 20px;
-  background-color: var(--viasat-gray-100, #f2f5f8);
+  background-color: var(--viasat-gray-100);
   mask: url('../../icons/check.svg') center / 20px 20px no-repeat;
 }
 
@@ -300,7 +300,7 @@ main .table-comparison .table-comparison-cta-row a.button:any-link {
   margin-bottom: 16px;
   padding: 8px;
   border-radius: 16px;
-  background-color: var(--viasat-gray-100, #f2f5f8);
+  background-color: var(--viasat-gray-100);
 }
 
 .table-comparison .table-comparison-switcher button {
@@ -312,7 +312,7 @@ main .table-comparison .table-comparison-cta-row a.button:any-link {
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: var(--viasat-ink-heading, #01262d);
+  color: var(--viasat-ink-heading);
   font-family: var(--heading-font-family);
   font-size: 16px;
   font-weight: 700;
@@ -325,11 +325,11 @@ main .table-comparison .table-comparison-cta-row a.button:any-link {
 }
 
 .table-comparison .table-comparison-switcher button[aria-pressed='true'] {
-  background-color: var(--viasat-white, #fff);
+  background-color: var(--viasat-white);
 }
 
 .table-comparison .table-comparison-switcher button:focus-visible {
-  outline: 2px solid var(--viasat-focus, #0095e0);
+  outline: 2px solid var(--viasat-focus);
   outline-offset: 2px;
 }
 
@@ -355,7 +355,7 @@ main .table-comparison .table-comparison-cta-row a.button:any-link {
 }
 
 .table-comparison.table-comparison-cards tbody th p:first-child {
-  color: var(--viasat-text-secondary, #576775);
+  color: var(--viasat-text-secondary);
   font-family: var(--heading-font-family);
   font-size: 16px;
   font-weight: 700;

@@ -85,7 +85,7 @@
   border: 1px solid var(--viasat-text-secondary);
   border-radius: 12px;
   padding: 8px;
-  background-color: rgb(20 29 36 / 52%);
+  background-color: color-mix(in srgb, var(--viasat-ink) 52%, transparent);
   backdrop-filter: blur(20px);
   text-align: start;
 }

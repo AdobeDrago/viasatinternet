@@ -3,12 +3,12 @@
   grid-template-columns: auto 1fr;
   gap: 12px 24px;
   margin: 32px 0 0;
-  font-family: var(--mono, monospace);
+  font-family: monospace;
   font-size: 12px;
 }
 
 .facts dt {
-  color: var(--ink-dim, #9fb8d6);
+  color: var(--viasat-on-dark-text-secondary);
   font-size: 10px;
   letter-spacing: 0.25em;
   line-height: 1.8;
@@ -17,7 +17,7 @@
 
 .facts dd {
   margin: 0;
-  color: #fff;
+  color: var(--viasat-white);
 }
 
 .facts dd p {

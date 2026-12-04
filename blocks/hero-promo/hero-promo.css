@@ -32,7 +32,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(108.14deg, rgb(235 98 0 / 60%) 3.95%, rgb(235 98 0 / 0%) 36.87%);
+  background-image: linear-gradient(108.14deg, color-mix(in srgb, var(--viasat-warm-600) 60%, transparent) 3.95%, transparent 36.87%);
   pointer-events: none;
 }
 

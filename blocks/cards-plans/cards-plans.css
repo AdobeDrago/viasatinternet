@@ -25,7 +25,7 @@
   text-align: left;
 
   /* 1px ring outside the card box (source border sits in a -1px margin) */
-  box-shadow: 0 0 0 1px #d1dae0;
+  box-shadow: 0 0 0 1px var(--viasat-gray-300);
 }
 
 /* featured plan: 6px expressive gradient ring outside the card box */
@@ -40,8 +40,8 @@
   inset: -6px;
   border-radius: 16px;
   padding: 6px;
-  background: linear-gradient(144.74deg, #e57200 -13.52%, #fdcd00 15.04%, #fda500 48.42%, #fdcd00 75.17%, #e57200 107.73%);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  background: var(--viasat-featured-gradient);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); /* drago-allow no-hardcoded-color -- this is a mask, so the color is never shown */
   pointer-events: none;
 }
 
@@ -113,7 +113,7 @@
 
 /* features: divider above, label-lg rows with a 20px check */
 .cards-plans .cards-plans-card-body > .cards-plans-features {
-  border-top: 1px solid #d1dae0;
+  border-top: 1px solid var(--viasat-gray-300);
   padding: 32px 0 0;
   list-style: none;
 }
@@ -168,7 +168,7 @@
 
 .cards-plans .cards-plans-tagline + .cards-plans-note,
 .cards-plans .cards-plans-features + .cards-plans-note {
-  border-top: 1px solid #d1dae0;
+  border-top: 1px solid var(--viasat-gray-300);
   padding-top: 32px;
 }
 
@@ -184,7 +184,7 @@
 }
 
 .cards-plans .cards-plans-note .icon-lock {
-  background-color: #24a148;
+  background-color: var(--viasat-green);
   mask: url('/icons/lock.svg') center / contain no-repeat;
 }
 

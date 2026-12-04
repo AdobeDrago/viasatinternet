@@ -281,18 +281,6 @@ header nav .nav-tools {
  * ------------------------------------------------------------------ */
 /* stylelint-disable no-descending-specificity -- scoped site rules intentionally follow the shared base rules */
 header .header-viasatinternet {
-  --vi-utility-bg: rgb(20 29 36);
-  --vi-ink: rgb(1 38 45);
-  --vi-text: rgb(20 29 36);
-  --vi-muted: rgb(134 151 165);
-  --vi-menu-text: rgb(87 103 117);
-  --vi-divider: rgb(223 231 236);
-  --vi-accent: rgb(255 176 41);
-  --vi-accent-strong: rgb(223 105 1);
-  --vi-teal: rgb(0 118 143);
-  --vi-surface: rgb(242 245 248);
-  --vi-cta-gradient: linear-gradient(111.19deg, rgb(223 105 1) 6.01%, rgb(255 176 41) 119.04%);
-  --vi-cta-gradient-hover: linear-gradient(95.54deg, rgb(168 34 0) -24.09%, rgb(254 145 16) 97.75%);
   --vi-heading-font: 'Uni Neue', var(--heading-font-family);
   --vi-body-font: 'Source Sans Pro', var(--body-font-family);
   --vi-gutter: max(24px, calc((100% - 1152px) / 2));
@@ -317,8 +305,8 @@ header .header-viasatinternet .nav-bar {
   position: relative;
   z-index: 2;
   min-height: 64px;
-  background-color: #fff;
-  color: var(--vi-ink);
+  background-color: var(--viasat-white);
+  color: var(--viasat-ink-heading);
 }
 
 header .header-viasatinternet nav {
@@ -350,12 +338,12 @@ header .header-viasatinternet nav .nav-hamburger button {
   height: 40px;
   border-radius: 8px;
   background-color: transparent;
-  color: var(--vi-text);
+  color: var(--viasat-ink);
   cursor: pointer;
 }
 
 header .header-viasatinternet nav .nav-hamburger button:hover {
-  background-color: rgb(20 29 36 / 8%);
+  background-color: color-mix(in srgb, var(--viasat-ink) 8%, transparent);
 }
 
 header .header-viasatinternet nav .nav-hamburger-icon {
@@ -388,7 +376,7 @@ header .header-viasatinternet nav[aria-expanded='true'] {
   min-height: 0;
   padding: 0;
   overflow-y: auto;
-  background: linear-gradient(#fff 64px, var(--vi-surface) 64px);
+  background: linear-gradient(var(--viasat-white) 64px, var(--viasat-gray-100) 64px);
 }
 
 header .header-viasatinternet nav[aria-expanded='true'] .nav-brand {
@@ -412,7 +400,7 @@ header .header-viasatinternet nav[aria-expanded='true'] .nav-sections ul {
 }
 
 header .header-viasatinternet nav[aria-expanded='true'] .nav-sections li {
-  border-bottom: 1px solid var(--vi-divider);
+  border-bottom: 1px solid var(--viasat-gray-200);
   font-weight: 400;
 }
 
@@ -453,7 +441,7 @@ header .header-viasatinternet nav .nav-sections a:any-link {
   font-size: 18px;
   font-weight: 400;
   line-height: 28px;
-  color: var(--vi-menu-text);
+  color: var(--viasat-text-secondary);
   text-decoration: none;
 }
 
@@ -464,12 +452,12 @@ header .header-viasatinternet nav .nav-tools a:any-link {
   height: 48px;
   padding: 8px 20px;
   border-radius: 8px;
-  background-color: #fff;
+  background-color: var(--viasat-white);
   font-family: var(--vi-heading-font);
   font-size: 16px;
   font-weight: 700;
   line-height: 20px;
-  color: var(--vi-ink);
+  color: var(--viasat-ink-heading);
   text-decoration: none;
 }
 
@@ -478,12 +466,12 @@ header .header-viasatinternet nav .nav-utility a:any-link {
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
-  color: var(--vi-text);
+  color: var(--viasat-ink);
   text-decoration: none;
 }
 
 header .header-viasatinternet nav .nav-utility a[aria-current]:any-link {
-  color: var(--vi-accent-strong);
+  color: var(--viasat-warm-600);
 }
 
 /* address-lookup + offers bar: in flow under the bar */
@@ -498,7 +486,7 @@ header .header-viasatinternet .nav-sticky-row {
 }
 
 header .header-viasatinternet .nav-sticky-lookup {
-  background-color: var(--vi-surface);
+  background-color: var(--viasat-gray-100);
 }
 
 header .header-viasatinternet .nav-sticky-lookup .section,
@@ -516,7 +504,7 @@ header .header-viasatinternet .nav-sticky-lookup .address-lookup-prompt {
   font-size: 16px;
   font-weight: 700;
   line-height: 20px;
-  color: var(--vi-teal);
+  color: var(--viasat-teal);
   text-align: center;
 }
 
@@ -537,13 +525,13 @@ header .header-viasatinternet .nav-sticky-lookup .address-lookup-fields {
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-form input {
   height: 48px;
   padding: 12px 20px;
-  border: 1px solid var(--vi-muted);
+  border: 1px solid var(--viasat-gray-600);
   border-radius: 8px;
-  background-color: #fff;
+  background-color: var(--viasat-white);
   font-family: var(--vi-body-font);
   font-size: 16px;
   line-height: 20px;
-  color: var(--vi-text);
+  color: var(--viasat-ink);
 }
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-form .address-lookup-action .button {
@@ -554,9 +542,9 @@ header .header-viasatinternet .nav-sticky-lookup .address-lookup-form .address-l
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background-image: var(--vi-cta-gradient);
+  background-image: var(--viasat-cta-gradient);
   font-size: 0;
-  color: #fff;
+  color: var(--viasat-white);
 }
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-form .address-lookup-action .button::before {
@@ -568,19 +556,19 @@ header .header-viasatinternet .nav-sticky-lookup .address-lookup-form .address-l
 }
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-form .address-lookup-action .button:hover {
-  background-image: var(--vi-cta-gradient-hover);
+  background-image: var(--viasat-cta-gradient-hover);
 }
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-message {
   font-family: var(--vi-body-font);
   font-size: 14px;
-  color: var(--vi-text);
+  color: var(--viasat-ink);
 }
 
 header .header-viasatinternet .nav-sticky-offers {
   padding-block: 12px;
-  background-color: var(--vi-teal);
-  color: #fff;
+  background-color: var(--viasat-teal);
+  color: var(--viasat-white);
 }
 
 header .header-viasatinternet .nav-carousel {
@@ -634,7 +622,7 @@ header .header-viasatinternet .nav-carousel-arrow {
   border: 0;
   border-radius: 4px;
   background: none;
-  color: #fff;
+  color: var(--viasat-white);
   cursor: pointer;
   transform: translateY(-50%);
 }
@@ -691,7 +679,7 @@ header .header-viasatinternet .nav-carousel-next::before {
     z-index: 3;
     display: grid;
     grid-template-rows: 1fr;
-    background-color: var(--vi-utility-bg);
+    background-color: var(--viasat-ink);
     transition: grid-template-rows 0.2s;
   }
 
@@ -725,20 +713,20 @@ header .header-viasatinternet .nav-carousel-next::before {
   header .header-viasatinternet .nav-bar {
     background-color: transparent;
     background-image: var(--viasat-nav-gradient);
-    color: #fff;
+    color: var(--viasat-white);
   }
 
   header .header-viasatinternet .nav-bar::before {
     content: '';
     position: absolute;
     inset: 0;
-    background-color: #fff;
+    background-color: var(--viasat-white);
     opacity: 0;
     transition: opacity 0.2s;
   }
 
   header.is-scrolled .header-viasatinternet .nav-bar {
-    color: var(--vi-ink);
+    color: var(--viasat-ink-heading);
   }
 
   header.is-scrolled .header-viasatinternet .nav-bar::before {
@@ -834,7 +822,7 @@ header .header-viasatinternet .nav-carousel-next::before {
     font-size: 14px;
     font-weight: 600;
     line-height: 20px;
-    color: var(--vi-muted);
+    color: var(--viasat-gray-600);
     text-decoration: none;
   }
 
@@ -860,7 +848,7 @@ header .header-viasatinternet .nav-carousel-next::before {
 
   /* link states (after base link rules: no-descending-specificity) */
   header .header-viasatinternet .nav-utility a[aria-current]:any-link {
-    color: var(--vi-accent);
+    color: var(--viasat-warm-400);
   }
 
   header .header-viasatinternet .nav-utility a:any-link:hover {
@@ -868,24 +856,24 @@ header .header-viasatinternet .nav-carousel-next::before {
   }
 
   header .header-viasatinternet nav .nav-sections a:any-link:hover {
-    background-color: rgb(255 255 255 / 8%);
+    background-color: color-mix(in srgb, var(--viasat-white) 8%, transparent);
   }
 
   header .header-viasatinternet nav .nav-tools a:any-link:hover {
-    background-color: var(--vi-surface);
+    background-color: var(--viasat-gray-100);
   }
 
   header.is-scrolled .header-viasatinternet nav .nav-tools a:any-link {
     background-color: transparent;
-    background-image: var(--vi-cta-gradient);
-    color: #fff;
+    background-image: var(--viasat-cta-gradient);
+    color: var(--viasat-white);
   }
 
   header.is-scrolled .header-viasatinternet nav .nav-sections a:any-link:hover {
-    background-color: rgb(20 29 36 / 8%);
+    background-color: color-mix(in srgb, var(--viasat-ink) 8%, transparent);
   }
 
   header.is-scrolled .header-viasatinternet nav .nav-tools a:any-link:hover {
-    background-image: var(--vi-cta-gradient-hover);
+    background-image: var(--viasat-cta-gradient-hover);
   }
 }
