@@ -5,6 +5,7 @@ import {
   decorateSections,
   decorateBlocks,
   decorateTemplateAndTheme,
+  getMetadata,
   waitForFirstImage,
   loadSection,
   loadSections,
@@ -184,7 +185,6 @@ function decorateSectionMetadata(main) {
  * Decorates the main element.
  * @param {Element} main The main element
  */
-// eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
   decorateIcons(main);
   buildAutoBlocks(main);
@@ -192,6 +192,16 @@ export function decorateMain(main) {
   decorateSectionMetadata(main);
   decorateBlocks(main);
   decorateButtons(main);
+}
+
+/** Resolve the authored nav to a local fragment path, defaulting to the root nav. */
+export function getNavPath() {
+  try {
+    const { pathname } = new URL(getMetadata('nav') || '/nav', window.location);
+    return /^\/(?![/\\])/.test(pathname) ? pathname : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -206,6 +216,10 @@ async function loadEager(doc) {
     await loadCSS(`${window.hlx.codeBasePath}/styles/studio-0101.css`);
   }
   if (document.body.classList.contains('viasatinternet')) {
+    // The hero and nav fetch can proceed independently.
+    import('./nav.js')
+      .then(({ showHeaderBrand }) => showHeaderBrand(doc.querySelector('body > header'), getNavPath()))
+      .catch(() => { /* The lazy header retries failed requests. */ });
     await loadCSS(`${window.hlx.codeBasePath}/styles/viasatinternet.css`);
   }
   const main = doc.querySelector('main');
@@ -230,7 +244,20 @@ async function loadEager(doc) {
  * @param {Element} doc The container element
  */
 async function loadLazy(doc) {
-  loadHeader(doc.querySelector('body > header'));
+  const header = doc.querySelector('body > header');
+  if (header) {
+    loadHeader(header).then((block) => {
+      const preview = header.querySelector(':scope > .header-brand-preview');
+      const nav = block.querySelector('nav');
+      if (!preview || !nav) return;
+      if (preview.contains(doc.activeElement)) {
+        const nextLink = [...nav.querySelectorAll('.nav-brand a[href]')]
+          .find((link) => link.getClientRects().length) || nav.querySelector('button');
+        nextLink?.focus({ preventScroll: true });
+      }
+      preview.remove();
+    });
+  }
 
   const main = doc.querySelector('main');
   await loadSections(main);

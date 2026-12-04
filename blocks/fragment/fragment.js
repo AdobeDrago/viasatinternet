@@ -12,7 +12,7 @@ import {
 import {
   loadSections,
 } from '../../scripts/aem.js';
-import fetchPlain from '../../scripts/fetch-plain.js';
+import { readFragment } from '../../scripts/fetch-plain.js';
 
 /**
  * Resolve the header or footer's site from its folder. The default root documents
@@ -27,33 +27,16 @@ export function getFragmentSite(path) {
   return '';
 }
 
-/**
- * Loads a fragment.
- * @param {string} path The path to the fragment
- * @returns {HTMLElement} The root element of the fragment
- */
+/** Apply the normal block lifecycle to a previously fetched fragment. */
+export async function decorateFragment(main) {
+  if (!main) return null;
+  decorateMain(main);
+  await loadSections(main);
+  return main;
+}
+
 export async function loadFragment(path) {
-  if (path && path.startsWith('/') && !path.startsWith('//')) {
-    const resp = await fetchPlain(path);
-    if (resp.ok) {
-      const main = document.createElement('main');
-      main.innerHTML = await resp.text();
-
-      // reset base path for media to fragment base
-      const resetAttributeBase = (tag, attr) => {
-        main.querySelectorAll(`${tag}[${attr}^="./media_"]`).forEach((elem) => {
-          elem[attr] = new URL(elem.getAttribute(attr), new URL(path, window.location)).href;
-        });
-      };
-      resetAttributeBase('img', 'src');
-      resetAttributeBase('source', 'srcset');
-
-      decorateMain(main);
-      await loadSections(main);
-      return main;
-    }
-  }
-  return null;
+  return decorateFragment(await readFragment(path));
 }
 
 export default async function decorate(block) {
