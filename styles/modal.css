@@ -5,9 +5,9 @@ body.modal-open {
 
 dialog.video-modal {
   box-sizing: border-box;
-  width: min(100% - 32px, 1024px);
+  width: min(100% - 40px, 920px);
   max-width: none;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 40px);
   margin: auto;
   border: 0;
   border-radius: 16px;
@@ -17,6 +17,7 @@ dialog.video-modal {
 }
 
 dialog.video-modal::backdrop {
+  backdrop-filter: blur(10px);
   background-color: rgb(0 0 0 / 70%);
 }
 
@@ -30,12 +31,12 @@ dialog.video-modal::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 32px;
 }
 
 .video-modal .video-modal-heading {
   margin: 0;
-  font-size: var(--heading-font-size-s);
+  font-size: 28px;
   line-height: 1.25;
 }
 
@@ -44,8 +45,8 @@ dialog.video-modal::backdrop {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   margin-left: auto;
   border: 1px solid currentcolor;
   border-radius: 4px;
@@ -83,6 +84,7 @@ dialog.video-modal::backdrop {
   position: relative;
   aspect-ratio: 16 / 9;
   background: #000;
+  margin-right: 16px;
 }
 
 .video-modal .video-modal-frame > iframe,
@@ -95,11 +97,11 @@ dialog.video-modal::backdrop {
 }
 
 @media (width >= 900px) {
-  .video-modal .video-modal-panel {
-    padding: 32px;
+  dialog.video-modal {
+    min-height: min(calc(100dvh - 32px), 621px);
   }
 
-  .video-modal .video-modal-heading {
-    font-size: var(--heading-font-size-m);
+  .video-modal .video-modal-panel {
+    padding: 32px 32px 48px;
   }
 }
