@@ -272,3 +272,41 @@
     justify-content: center;
   }
 }
+
+/* "Play video" (source bm-button neutral filled): dark ink + border on mobile light bg */
+.hero-lookup .hero-lookup-content a.button.video-link {
+  padding: 16px 20px;
+  border: 1px solid var(--viasat-ink-heading);
+  background-color: var(--viasat-white);
+  color: var(--viasat-ink-heading);
+}
+
+.hero-lookup .hero-lookup-content a.button.video-link:hover,
+.hero-lookup .hero-lookup-content a.button.video-link:focus-visible {
+  border-color: var(--viasat-ink-heading);
+  background-color: var(--viasat-gray-100);
+  color: var(--viasat-ink-heading);
+}
+
+.hero-lookup.left .hero-lookup-content a.button.video-link {
+  justify-content: flex-start;
+}
+
+@media (width >= 900px) {
+  .hero-lookup .hero-lookup-content a.button.video-link {
+    border-color: var(--viasat-white);
+  }
+
+  .hero-lookup .hero-lookup-content a.button.video-link:hover,
+  .hero-lookup .hero-lookup-content a.button.video-link:focus-visible {
+    border-color: var(--viasat-gray-100);
+  }
+
+  .hero-lookup.left .hero-lookup-content > .button-wrapper:has(.video-link) {
+    align-self: flex-start;
+  }
+
+  .hero-lookup.left .hero-lookup-content a.button.video-link {
+    width: auto;
+  }
+}
