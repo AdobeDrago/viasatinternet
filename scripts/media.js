@@ -318,15 +318,19 @@ async function mountScene7(frame, video, title) {
 
 /**
  * Video modal with a visible heading: Scene7 assets get the full viewer (captions, share
- * bar); other providers fall back to openVideo()'s iframe player.
+ * bar); other providers (YouTube, Vimeo, Vidyard) load their iframe player.
+ * Supports an optional `title` query param on any video URL for the modal heading.
  * @param {string} href authored video link
- * @param {string} [heading] modal heading (Scene7 `title` param wins)
+ * @param {string} [heading] fallback modal heading when `title` param is absent
  * @returns {Promise<HTMLDialogElement|null>}
  */
 export async function openVideoModal(href, heading) {
   const s7 = scene7Video(href);
-  if (!s7) return openVideo(href, heading);
-  const title = s7.title || heading || '';
+  const provider = s7 ? null : videoSource(href);
+  if (!s7 && !provider) return null;
+  let urlTitle = null;
+  try { urlTitle = new URL(href).searchParams.get('title'); } catch { /* ignore */ }
+  const title = urlTitle || heading || '';
   await loadCSS(`${window.hlx.codeBasePath}${config.modalStyles}`);
   const dialog = document.createElement('dialog');
   dialog.className = 'video-modal video-modal-scene7';
@@ -351,6 +355,20 @@ export async function openVideoModal(href, heading) {
   header.append(close);
   const frame = document.createElement('div');
   frame.className = 'video-modal-frame';
+  if (provider) {
+    const playerUrl = new URL(VIDEO_PROVIDERS[provider.provider].player(provider.id));
+    try {
+      new URL(href).searchParams.forEach((value, key) => {
+        if (key !== 'title' && key !== 'v') playerUrl.searchParams.set(key, value);
+      });
+    } catch { /* ignore */ }
+    const iframe = document.createElement('iframe');
+    iframe.src = playerUrl.href;
+    iframe.title = title || 'Video';
+    iframe.allow = 'autoplay; fullscreen; picture-in-picture';
+    iframe.allowFullscreen = true;
+    frame.append(iframe);
+  }
   panel.append(header, frame);
   dialog.append(panel);
 
@@ -365,11 +383,13 @@ export async function openVideoModal(href, heading) {
   document.body.append(dialog);
   dialog.showModal();
   document.body.classList.add('modal-open');
-  try {
-    viewer = await mountScene7(frame, s7, title);
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.error('Scene7 viewer failed', e);
+  if (s7) {
+    try {
+      viewer = await mountScene7(frame, s7, title);
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.error('Scene7 viewer failed', e);
+    }
   }
   return dialog;
 }
@@ -387,7 +407,7 @@ export function decorateVideoLinks(main) {
     a.prepend(playIcon());
     a.addEventListener('click', (e) => {
       e.preventDefault();
-      openVideoModal(a.href, a.textContent.trim());
+      openVideoModal(a.href);
     });
   });
 }
