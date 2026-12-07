@@ -264,6 +264,16 @@
     height: 100%;
     aspect-ratio: auto;
   }
+
+  /* option "accordion": opening a panel grows the text, so keep the image a fixed 4:3
+     (its closed-panel size) at the top instead of stretching and re-cropping it */
+  .columns-media.accordion .columns-media-img-col {
+    align-self: flex-start;
+  }
+
+  .columns-media.accordion .columns-media-img-col::before {
+    padding-top: 75%;
+  }
 }
 
 /* joined panel: icon tiles right below continue this card (add-ons), so square the seam corners */
