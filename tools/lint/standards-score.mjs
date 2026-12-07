@@ -32,7 +32,8 @@ export const RULES = {
 const COLOR_PROPS = /^(color|background(-color)?|border(-(top|right|bottom|left|block|inline))?(-color)?|outline(-color)?|fill|stroke|(box|text)-shadow|caret-color|accent-color|text-decoration(-color)?|column-rule(-color)?)$/;
 const NAMED_COLORS = /(^|[\s,(])(white|black|red|green|blue|gray|grey|orange|yellow|purple|pink|navy|teal|silver|maroon|olive|lime|aqua|fuchsia)(?=$|[\s,)])/i;
 const COLOR_FUNCTION = /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(([^()]*(\([^()]*\))*[^()]*)\)/gi;
-const SIZE_PROPS = /^(font-size|line-height|letter-spacing|word-spacing|text-indent|padding|margin|gap|row-gap|column-gap|width|min-width|max-width|height|min-height|max-height|inset|top|right|bottom|left|flex-basis|grid-template-(columns|rows)|grid-auto-(columns|rows))(-.+)?$/;
+// min-* and max-* (min-width, max-height, ...) are left out: px caps and floors are fine.
+const SIZE_PROPS = /^(font-size|line-height|letter-spacing|word-spacing|text-indent|padding|margin|gap|row-gap|column-gap|width|height|inset|top|right|bottom|left|flex-basis|grid-template-(columns|rows)|grid-auto-(columns|rows))(-.+)?$/;
 const PX = /(-?\d*\.?\d+)px\b/g;
 const HAIRLINE_PX = 2; // borders and hairline offsets may stay in px
 
