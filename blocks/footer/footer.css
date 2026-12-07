@@ -6,7 +6,7 @@ footer {
 footer .footer > div {
   margin: auto;
   max-width: 1200px;
-  padding: 40px 24px 24px;
+  padding: 2.5rem 1.5rem 1.5rem;
 }
 
 footer .footer p {
@@ -15,7 +15,7 @@ footer .footer p {
 
 @media (width >= 900px) {
   footer .footer > div {
-    padding: 40px 32px 24px;
+    padding: 2.5rem 2rem 1.5rem;
   }
 }
 
@@ -32,8 +32,8 @@ footer .footer.footer-viasatinternet {
   background-color: var(--viasat-ink);
   color: var(--viasat-gray-200);
   font-family: var(--vi-footer-font);
-  font-size: 18px;
-  line-height: 28px;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
 }
 
 footer .footer.footer-viasatinternet > div {
@@ -50,14 +50,14 @@ footer .footer-viasatinternet .footer-inner {
   box-sizing: border-box;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 1rem;
 }
 
 footer .footer-viasatinternet .footer-main .footer-inner {
   display: flex;
   flex-direction: column;
-  gap: 64px;
-  padding-block: 64px;
+  gap: 4rem;
+  padding-block: 4rem;
 }
 
 footer .footer-viasatinternet .section {
@@ -74,7 +74,7 @@ footer .footer-viasatinternet .default-content-wrapper {
 footer .footer-viasatinternet ul {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -87,7 +87,7 @@ footer .footer-viasatinternet li {
 /* brand */
 footer .footer-viasatinternet .footer-brand img {
   display: block;
-  width: 128px;
+  width: 8rem;
   height: auto;
 }
 
@@ -107,20 +107,20 @@ footer .footer-viasatinternet .footer-col-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0.5rem;
   box-sizing: border-box;
   width: 100%;
   min-height: 56px;
   margin: 0;
-  padding: 12px 0;
+  padding: 0.75rem 0;
   border: 0;
   border-radius: 0;
   background: none;
   color: var(--viasat-gray-600);
   font-family: var(--vi-footer-font);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
-  line-height: 32px;
+  line-height: 2rem;
   letter-spacing: normal;
   text-align: start;
   text-transform: uppercase;
@@ -134,18 +134,18 @@ footer .footer-viasatinternet .footer-col-toggle:disabled {
 footer .footer-viasatinternet .footer-col-chevron {
   position: relative;
   flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   transition: transform 0.2s;
 }
 
 footer .footer-viasatinternet .footer-col-chevron::before {
   content: '';
   position: absolute;
-  top: 6px;
-  left: 7px;
-  width: 5px;
-  height: 5px;
+  top: 0.375rem;
+  left: 0.4375rem;
+  width: 0.3125rem;
+  height: 0.3125rem;
   border-right: 1.5px solid var(--viasat-white);
   border-bottom: 1.5px solid var(--viasat-white);
   transform: rotate(45deg);
@@ -168,7 +168,7 @@ footer .footer-viasatinternet .footer-col-panel {
 
 footer .footer-viasatinternet .footer-col-title:has([aria-expanded='true']) + .footer-col-panel {
   grid-template-rows: 1fr;
-  padding-bottom: 20px;
+  padding-bottom: 1.25rem;
 }
 
 footer .footer-viasatinternet .footer-col-panel > ul {
@@ -207,19 +207,19 @@ footer .footer-viasatinternet .footer-col-links a:hover {
 
 /* bottom bar */
 footer .footer-viasatinternet .footer-bar .footer-inner {
-  padding-bottom: 64px;
+  padding-bottom: 4rem;
 }
 
 footer .footer-viasatinternet .footer-bottom .default-content-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 1.5rem;
 }
 
 footer .footer.footer-viasatinternet .footer-copyright {
   order: 2;
   margin: 0;
-  padding: 34px 0 18px;
+  padding: 2.125rem 0 1.125rem;
   border-top: 1px solid var(--viasat-gray-900);
   color: var(--viasat-gray-600);
 }
@@ -227,11 +227,11 @@ footer .footer.footer-viasatinternet .footer-copyright {
 footer .footer-viasatinternet .footer-bottom-end {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 2rem;
 }
 
 footer .footer-viasatinternet .footer-legal {
-  gap: 20px;
+  gap: 1.25rem;
 }
 
 footer .footer-viasatinternet .footer-legal a:any-link,
@@ -251,24 +251,24 @@ footer .footer-viasatinternet .footer-badge a:hover {
 
 footer .footer-viasatinternet .footer-badge img {
   display: block;
-  width: 64px;
-  height: 24px;
+  width: 4rem;
+  height: 1.5rem;
 }
 
 /* tablet: static link columns, desktop typography */
 @media (width >= 600px) {
   footer .footer.footer-viasatinternet {
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
   }
 
   footer .footer-viasatinternet .footer-inner {
-    padding: 0 24px;
+    padding: 0 1.5rem;
   }
 
   footer .footer-viasatinternet .footer-menu .default-content-wrapper {
     flex-flow: row wrap;
-    gap: 32px 64px;
+    gap: 2rem 4rem;
   }
 
   footer .footer-viasatinternet .footer-col {
@@ -277,7 +277,7 @@ footer .footer-viasatinternet .footer-badge img {
   }
 
   footer .footer-viasatinternet .footer-col-title {
-    margin: 0 0 32px;
+    margin: 0 0 2rem;
   }
 
   footer .footer-viasatinternet .footer-col-toggle {
@@ -285,8 +285,8 @@ footer .footer-viasatinternet .footer-badge img {
     width: auto;
     min-height: 0;
     padding: 0;
-    font-size: 12px;
-    line-height: 20px;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
   }
 
   footer .footer-viasatinternet .footer-col + .footer-col .footer-col-toggle {
@@ -309,7 +309,7 @@ footer .footer-viasatinternet .footer-badge img {
   }
 
   footer .footer-viasatinternet .footer-bar .footer-inner {
-    padding-bottom: 48px;
+    padding-bottom: 3rem;
   }
 
   footer .footer.footer-viasatinternet .footer-copyright {
@@ -321,7 +321,7 @@ footer .footer-viasatinternet .footer-badge img {
   footer .footer-viasatinternet .footer-legal {
     flex-flow: row wrap;
     align-items: center;
-    gap: 16px 32px;
+    gap: 1rem 2rem;
   }
 }
 
@@ -330,7 +330,7 @@ footer .footer-viasatinternet .footer-badge img {
   footer .footer-viasatinternet .footer-main .footer-inner {
     flex-direction: row;
     align-items: flex-start;
-    gap: 80px;
+    gap: 5rem;
   }
 
   footer .footer-viasatinternet .footer-brand {
@@ -344,7 +344,7 @@ footer .footer-viasatinternet .footer-badge img {
 
   footer .footer-viasatinternet .footer-menu .default-content-wrapper {
     flex-wrap: nowrap;
-    gap: 64px;
+    gap: 4rem;
   }
 
   footer .footer-viasatinternet .footer-col {
@@ -355,7 +355,7 @@ footer .footer-viasatinternet .footer-badge img {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 32px;
+    gap: 2rem;
     min-height: 48px;
   }
 
