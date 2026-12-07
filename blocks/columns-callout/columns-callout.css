@@ -26,8 +26,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
-  padding: 32px;
+  gap: 1.5rem;
+  padding: 2rem;
   border-radius: 16px;
   background-color: var(--columns-callout-bg);
   color: var(--text-color);
@@ -35,7 +35,7 @@
 }
 
 .columns-callout .columns-callout-row + .columns-callout-row {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 .columns-callout .columns-callout-text-col {
@@ -77,7 +77,7 @@ main .columns-callout .columns-callout-action-col p.button-wrapper {
 /* phone CTA: source bm-button kind="bare" (no fill, icon before, 8px gap) */
 main .columns-callout a.button[href^='tel:']:any-link {
   min-height: 0;
-  gap: 8px;
+  gap: 0.5rem;
   padding: 0;
   background: none;
   color: var(--viasat-on-dark-text);
@@ -97,8 +97,8 @@ main .columns-callout a.button[href^='tel:']::after {
 .columns-callout a.button .icon {
   display: block;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .columns-callout a.button .icon img {

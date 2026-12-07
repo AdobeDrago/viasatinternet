@@ -84,8 +84,8 @@
 .carousel-photo .carousel-photo-slide-content {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 144px 32px 32px;
+  gap: 1rem;
+  padding: 9rem 2rem 2rem;
   color: var(--viasat-on-dark-text);
   text-align: start;
 }
@@ -97,7 +97,7 @@
 /* title-only cards (installation mounts): the source text box adds its own 144px
    top spacing on top of the card's, so the photo shows more above the title */
 .carousel-photo .carousel-photo-slide-content:has(> :is(h1, h2, h3, h4, h5, h6):only-child) {
-  padding-top: 288px;
+  padding-top: 18rem;
 }
 
 .carousel-photo .carousel-photo-slide-content :is(h1, h2, h3, h4, h5, h6) {
@@ -121,15 +121,15 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
-  margin-top: 16px;
+  gap: 0.5rem;
+  margin-top: 1rem;
 }
 
 .carousel-photo .carousel-photo-navigation-buttons button {
   position: relative;
   box-sizing: border-box;
-  width: 68px;
-  height: 44px;
+  width: 4.25rem;
+  height: 2.75rem;
   margin: 0;
   border: 0;
   border-radius: var(--viasat-button-radius);
@@ -154,8 +154,8 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   background-color: currentcolor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z'/%3E%3C/svg%3E") center / contain no-repeat;
   transform: translate(-50%, -50%);
