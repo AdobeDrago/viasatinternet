@@ -13,7 +13,7 @@
   justify-content: center;
   box-sizing: border-box;
   min-height: 400px;
-  padding: 32px 20px;
+  padding: 2rem 1.25rem;
   overflow: hidden;
   color: var(--viasat-on-dark-text);
 }
@@ -64,11 +64,11 @@
 
 /* source box gap=150: 24px between heading, text and actions; 16px between paragraphs */
 .hero-photo .hero-photo-content > * + * {
-  margin-top: 24px;
+  margin-top: 1.5rem;
 }
 
 .hero-photo .hero-photo-content > p + p {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 .hero-photo .hero-photo-actions {
@@ -76,7 +76,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .hero-photo .hero-photo-actions .button-wrapper {
@@ -92,12 +92,12 @@
   /* source data-desktop-height="thin": 600px; content box 416px centered */
   .hero-photo {
     min-height: 600px;
-    padding: 32px;
+    padding: 2rem;
   }
 
   .hero-photo.left {
     justify-content: flex-start;
-    padding-inline: max(32px, calc((100% - 1152px) / 2));
+    padding-inline: max(2rem, calc((100% - 72rem) / 2));
   }
 
   .hero-photo.left .hero-photo-media::after {

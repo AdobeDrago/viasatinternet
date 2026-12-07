@@ -2,8 +2,8 @@
 .columns-media .columns-media-row {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding: 32px;
+  gap: 2rem;
+  padding: 2rem;
   border-radius: 16px;
   background-color: var(--viasat-surface-light);
   color: var(--text-color);
@@ -11,7 +11,7 @@
 }
 
 .columns-media .columns-media-row + .columns-media-row {
-  margin-top: 48px;
+  margin-top: 3rem;
 }
 
 /* image: always on top on mobile (source flip-mobile-order) */
@@ -47,19 +47,19 @@
 }
 
 .columns-media .columns-media-text-col > * + * {
-  margin-top: 32px;
+  margin-top: 2rem;
 }
 
 /* paragraphs of one text group (body copy, notes) sit 16px apart */
 .columns-media .columns-media-text-col > p + p {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 /* eyebrow above the heading ("STEP 1"; source label-md) */
 .columns-media .columns-media-text-col p.columns-media-eyebrow {
   font-size: var(--body-font-size-m);
   font-weight: 600;
-  line-height: 24px;
+  line-height: 1.5rem;
 }
 
 /* subheading under the heading (source heading-md) */
@@ -73,7 +73,7 @@
 /* footnotes after the CTA (source body-xs 12px inside a 24px line box) */
 .columns-media .columns-media-text-col p.columns-media-note {
   font-size: var(--body-font-size-xs);
-  line-height: 24px;
+  line-height: 1.5rem;
 }
 
 /* check-mark list (source label-lg rows: "✓  text", 16px apart) */
@@ -83,13 +83,13 @@
 }
 
 .columns-media .columns-media-text-col li {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
-  line-height: 28px;
+  line-height: 1.75rem;
 }
 
 .columns-media .columns-media-text-col li + li {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 .columns-media .columns-media-text-col li::before {
@@ -101,7 +101,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .columns-media .columns-media-actions:has(a[href^='tel:']) {
@@ -116,30 +116,30 @@
 /* source lg buttons in the CTA + phone row */
 .columns-media .columns-media-actions:has(a[href^='tel:']) a.button.accent {
   min-height: 56px;
-  padding: 16px 20px;
-  font-size: 18px;
-  line-height: 24px;
+  padding: 1rem 1.25rem;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
 }
 
 .columns-media .columns-media-actions:has(a[href^='tel:']) a.button.accent::after {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .columns-media .columns-media-actions a.button.primary[href^='tel:'],
 .columns-media .columns-media-actions a.button.primary[href^='tel:']:is(:hover, :focus-visible, :active) {
-  gap: 8px;
+  gap: 0.5rem;
   min-height: 0;
   padding: 0;
   background-color: transparent;
   color: var(--viasat-ink);
-  font-size: 18px;
-  line-height: 24px;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
 }
 
 .columns-media .columns-media-actions a.button.primary[href^='tel:']::after {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 @media (width >= 600px) {

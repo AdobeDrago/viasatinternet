@@ -1,16 +1,16 @@
 /* columns-badge: award badge beside a heading (source "row" component, bm-box p-200) */
 .columns-badge {
-  padding: 32px;
+  padding: 2rem;
   text-align: center;
 }
 
 /* source components stack 48px apart; no extra space at the section edges */
 :not(:first-child) > .columns-badge {
-  margin-top: 48px;
+  margin-top: 3rem;
 }
 
 :not(:last-child) > .columns-badge {
-  margin-bottom: 48px;
+  margin-bottom: 3rem;
 }
 
 :first-child > .columns-badge {
@@ -26,7 +26,7 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 16px;
+  gap: 1rem;
 }
 
 /* mobile: badge at half width (col-6), heading full width below (col-12) */
