@@ -142,6 +142,91 @@
   height: 24px;
 }
 
+/* option "accordion": expandable panels in the text cell (source bm-accordion size md) */
+.columns-media .columns-media-option + .columns-media-option {
+  border-top: 1px solid var(--viasat-gray-200);
+}
+
+.columns-media .columns-media-option-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  min-height: 3.25rem;
+  padding: 0.75rem 0;
+  color: var(--heading-color);
+  cursor: pointer;
+  list-style: none;
+}
+
+.columns-media .columns-media-option-label::-webkit-details-marker {
+  display: none;
+}
+
+.columns-media .columns-media-option-label:focus-visible {
+  outline: 2px solid var(--viasat-focus);
+  border-radius: 0.25rem;
+}
+
+.columns-media .columns-media-option-label h3 {
+  margin: 0;
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-s);
+  font-weight: 700;
+  line-height: 1.75rem;
+}
+
+/* chevron (same artwork as accordion-faq), rotates when the panel is open */
+.columns-media .columns-media-option-label::after {
+  content: '';
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  background-color: currentcolor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.2194 9.37496C6.13729 9.4775 6.07619 9.59521 6.03959 9.72137C6.00299 9.84754 5.99161 9.97967 6.0061 10.1102C6.02059 10.2408 6.06066 10.3672 6.12402 10.4823C6.18738 10.5974 6.2728 10.6988 6.37539 10.7809L11.3751 14.7806C11.5524 14.9226 11.7729 15 12.0001 15C12.2272 15 12.4477 14.9226 12.625 14.7806L17.6247 10.7809C17.8318 10.6151 17.9646 10.3739 17.9939 10.1102C18.0231 9.84656 17.9465 9.58208 17.7807 9.37496C17.615 9.16784 17.3737 9.03504 17.1101 9.00579C16.8464 8.97653 16.5819 9.05322 16.3748 9.21897L12.0001 12.7188L7.62532 9.21897C7.52278 9.13686 7.40506 9.07576 7.2789 9.03916C7.15274 9.00256 7.0206 8.99118 6.89004 9.00567C6.75947 9.02015 6.63305 9.06022 6.51798 9.12359C6.4029 9.18695 6.30145 9.27237 6.2194 9.37496Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.2s;
+}
+
+.columns-media .columns-media-option[open] > .columns-media-option-label::after {
+  transform: rotate(180deg);
+}
+
+.columns-media .columns-media-option-body {
+  padding-bottom: 1.25rem;
+  font-size: var(--body-font-size-m);
+  line-height: 1.5rem;
+}
+
+.columns-media .columns-media-options .columns-media-option-body p {
+  margin: 0;
+}
+
+.columns-media .columns-media-options .columns-media-option-body p + p {
+  margin-top: 1rem;
+}
+
+/* footnotes ("*Sign up within 30 days…") */
+.columns-media .columns-media-options .columns-media-option-body p.columns-media-option-note {
+  font-size: var(--body-font-size-xs);
+}
+
+@supports selector(::details-content) {
+  .columns-media .columns-media-options {
+    interpolate-size: allow-keywords;
+  }
+
+  .columns-media .columns-media-option::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 0.2s linear, content-visibility 0.2s allow-discrete;
+  }
+
+  .columns-media .columns-media-option[open]::details-content {
+    block-size: auto;
+  }
+}
+
 @media (width >= 600px) {
   .columns-media .columns-media-img-col img {
     aspect-ratio: 9 / 4;
