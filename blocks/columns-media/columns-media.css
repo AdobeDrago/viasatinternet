@@ -206,8 +206,10 @@
   margin-top: 1rem;
 }
 
-/* footnotes ("*Sign up within 30 days…") */
+/* footnotes ("*Sign up within 30 days…"): small print right under the offer line, no paragraph gap
+   (source: a separate body-xs text block with no spacing above it) */
 .columns-media .columns-media-options .columns-media-option-body p.columns-media-option-note {
+  margin-top: 0;
   font-size: var(--body-font-size-xs);
 }
 
