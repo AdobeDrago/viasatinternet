@@ -19,6 +19,7 @@
   box-sizing: border-box;
   min-height: 600px;
   padding: 0 20px 32px;
+  background-color: var(--viasat-surface-dark);
   color: var(--viasat-on-dark-text);
 }
 

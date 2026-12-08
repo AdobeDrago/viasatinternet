@@ -13,15 +13,39 @@
 /* fallback fonts (size-adjust measured against Arial) to limit layout shift before fonts.css */
 @font-face {
   font-family: viasat-heading-fallback;
-  font-weight: 700;
-  size-adjust: 79.88%;
-  src: local('Arial Bold'), local('Arial-BoldMT'), local('Arial');
+  font-weight: 400 800;
+  size-adjust: 95.5%;
+  ascent-override: 106.6%;
+  descent-override: 31.94%;
+  line-gap-override: 0%;
+  src:
+    local('Arial Bold'),
+    local('Arial-BoldMT'),
+    local('Arial');
 }
 
 @font-face {
   font-family: viasat-body-fallback;
-  size-adjust: 81.5%;
-  src: local('Arial');
+  font-weight: 400;
+  size-adjust: 93%;
+  ascent-override: 110.11%;
+  descent-override: 43.01%;
+  line-gap-override: 0%;
+  src:
+    local('Arial');
+}
+
+@font-face {
+  font-family: viasat-body-fallback;
+  font-weight: 600 700;
+  size-adjust: 92%;
+  ascent-override: 111.3%;
+  descent-override: 43.48%;
+  line-gap-override: 0%;
+  src:
+    local('Arial Bold'),
+    local('Arial-BoldMT'),
+    local('Arial');
 }
 
 /* ------------------------------------------------------------------
