@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import {
@@ -75,22 +76,43 @@ async function main() {
     const context = await browser.newContext();
     await verifyRuntime(context.request, runtimeSha256);
     const pages = [];
+    const failures = {};
     // Limit load on the live and preview sites to one route pair at a time.
     for (let i = 0; i < routes.length; i += 1) {
       const route = routes[i];
       process.stdout.write(`Auditing ${route}\n`);
-      // eslint-disable-next-line no-await-in-loop
-      pages.push(await inspectRoute(browser, route, capture));
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        pages.push(await inspectRoute(browser, route, capture));
+      } catch (error) {
+        if (!capture) throw error;
+        failures[route] = error.message;
+        process.stderr.write(`${error.message}\n`);
+      }
+      if (capture && i < routes.length - 1) {
+        // Give the public sites a break between full-page media loads.
+        // eslint-disable-next-line no-await-in-loop
+        await delay(5000);
+      }
     }
     await verifyRuntime(context.request, runtimeSha256);
-    const report = buildReport(root, pages, lint.status === 0, {
+    const provenance = {
       commit,
       runtimeSha256,
       chromium: browser.version(),
       qualityCheckPassed: lint.status === 0,
       workflowRun: process.env.GITHUB_RUN_ID
         ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null,
-    });
+    };
+    if (captureDir) {
+      writeFileSync(join(captureDir, 'audit.json'), JSON.stringify({ ...provenance, failures }, null, 2));
+      if (process.env.GITHUB_OUTPUT) {
+        writeFileSync(process.env.GITHUB_OUTPUT, 'visual_ready=true\n', { flag: 'a' });
+      }
+    }
+    const missed = Object.keys(failures);
+    if (missed.length) throw Error(`Incomplete site audit. Missing routes: ${missed.join(', ')}`);
+    const report = buildReport(root, pages, lint.status === 0, provenance);
     // A failed or interrupted audit must leave an existing result intact.
     const temp = `${output}.${process.pid}.tmp`;
     writeFileSync(temp, `${JSON.stringify(report, null, 2)}\n`);

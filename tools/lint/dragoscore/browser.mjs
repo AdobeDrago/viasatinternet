@@ -126,12 +126,15 @@ async function inspect(browser, base, route, viewport, capture) {
 }
 
 export async function inspectRoute(browser, route, capture) {
-  const [reference, candidate, liveMobile, mobile] = await Promise.all([
-    inspect(browser, live, route, sizes.desktop, capture),
-    inspect(browser, preview, route, sizes.desktop, capture),
-    inspect(browser, live, route, sizes.mobile, capture),
-    inspect(browser, preview, route, sizes.mobile, capture),
-  ]);
+  // Keep one visit per host in flight while collecting both viewport results.
+  const visit = (size) => Promise.allSettled([live, preview]
+    .map((base) => inspect(browser, base, route, size, capture)));
+  const desktop = await visit(sizes.desktop);
+  const handheld = await visit(sizes.mobile);
+  const results = [...desktop, ...handheld];
+  const failures = results.filter((r) => r.status === 'rejected');
+  if (failures.length) throw Error(failures.map((r) => r.reason.message).join('\n'));
+  const [reference, candidate, liveMobile, mobile] = results.map((r) => r.value);
   return {
     route,
     reference,

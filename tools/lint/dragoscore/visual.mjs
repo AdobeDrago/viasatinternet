@@ -111,7 +111,7 @@ async function writeReports(output, audit, comparisons) {
     comparisons,
   }, null, 2)}\n`);
   const rows = comparisons.map((c) => {
-    const links = c.unavailable ? '<td colspan="3">See capture errors in the archive</td>'
+    const links = c.unavailable ? '<td colspan="3">See audit.json or the capture error in the archive</td>'
       : `<td><a href="live/${c.file}">Live</a></td><td><a href="preview/${c.file}">Preview</a></td><td><a href="diff/${c.file}">Diff</a></td>`;
     const percent = c.unavailable ? 'Unavailable' : `${c.changedPercent.toFixed(2)}%`;
     return `<tr><td>${c.route}</td><td>${c.viewport}</td><td>${percent}</td>${links}</tr>`;
@@ -162,7 +162,9 @@ async function main() {
       comparisons.push({ ...pair, ...metrics });
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
-      comparisons.push({ ...pair, unavailable: true });
+      comparisons.push({
+        ...pair, unavailable: true, reason: audit.failures?.[route] || 'Screenshot unavailable',
+      });
     }
   }
   /* eslint-enable no-await-in-loop */

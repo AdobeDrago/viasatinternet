@@ -50,6 +50,7 @@ jobs:
       - run: node --test tools/lint/dragoscore/*.test.mjs
         working-directory: scorer
       - name: Compare main with live Viasat
+        id: collect
         working-directory: scorer
         env:
           DRAGOSCORE_MAIN_SHA: ${{ steps.site.outputs.commit }}
@@ -63,8 +64,9 @@ jobs:
 
       - name: Compare live and preview screenshots
         id: visual
+        if: ${{ !cancelled() && steps.collect.outputs.visual_ready == 'true' }}
         working-directory: scorer
-        run: node tools/lint/dragoscore/visual.mjs "$RUNNER_TEMP/dragoscore.json" "$RUNNER_TEMP/visuals"
+        run: node tools/lint/dragoscore/visual.mjs "$RUNNER_TEMP/visuals/audit.json" "$RUNNER_TEMP/visuals"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.visual.outcome != 'skipped' }}
         id: screenshots
