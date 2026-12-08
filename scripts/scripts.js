@@ -182,6 +182,17 @@ function decorateSectionMetadata(main) {
 }
 
 /**
+ * Lazy-loads video modal helpers when the container has links to a supported video provider.
+ * @param {Element} main The main element
+ */
+function decorateVideoModals(main) {
+  const selector = 'a[href*="scene7.com/is/content/"], a[href*="youtu"], a[href*="vimeo.com"], a[href*="vidyard.com"]';
+  if (main.querySelector(selector)) {
+    import('./media.js').then(({ decorateVideoLinks }) => decorateVideoLinks(main));
+  }
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
@@ -192,6 +203,7 @@ export function decorateMain(main) {
   decorateSectionMetadata(main);
   decorateBlocks(main);
   decorateButtons(main);
+  decorateVideoModals(main);
 }
 
 /** Resolve the authored nav to a local fragment path, defaulting to the root nav. */
