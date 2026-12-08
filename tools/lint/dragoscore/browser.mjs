@@ -84,35 +84,40 @@ async function keyboardChecks(page, route) {
   return result;
 }
 
+export async function loadPage(page, base, route) {
+  const url = base + route;
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  const final = new URL(page.url());
+  const expected = new URL(url);
+  if (!response?.ok() || final.hostname.replace(/^www\./, '') !== expected.hostname.replace(/^www\./, '')
+    || (final.pathname.replace(/\/$/, '') || '/') !== route) {
+    throw Error(`Expected ${url}, received ${response?.status()} at ${final.href}`);
+  }
+  await page.locator('main, [role="main"]').first().waitFor({ timeout: 15000 });
+  if (base === preview) {
+    // Empty/uninitialized EDS markup cannot establish a completed audit.
+    await page.waitForFunction(() => {
+      const sections = [...document.querySelectorAll('main > .section')];
+      return sections.length && sections.every((el) => el.dataset.sectionStatus === 'loaded');
+    }, null, { timeout: 30000 });
+  }
+  await page.waitForLoadState('load', { timeout: 30000 });
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  return { url: final.href, status: response.status() };
+}
+
 async function inspect(browser, base, route, viewport) {
   const page = await browser.newPage({ viewport });
   try {
-    const url = base + route;
-    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    const final = new URL(page.url());
-    const expected = new URL(url);
-    if (!response?.ok() || final.hostname.replace(/^www\./, '') !== expected.hostname.replace(/^www\./, '')
-      || (final.pathname.replace(/\/$/, '') || '/') !== route) {
-      throw Error(`Expected ${url}, received ${response?.status()} at ${final.href}`);
-    }
-    await page.locator('main, [role="main"]').first().waitFor({ timeout: 15000 });
-    if (base === preview) {
-      // Empty/uninitialized EDS markup cannot establish a completed audit.
-      await page.waitForFunction(() => {
-        const sections = [...document.querySelectorAll('main > .section')];
-        return sections.length && sections.every((el) => el.dataset.sectionStatus === 'loaded');
-      }, null, { timeout: 30000 });
-    }
-    await page.waitForLoadState('load', { timeout: 30000 });
-    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const response = await loadPage(page, base, route);
     const data = await page.evaluate(snapshot);
     if (!data.text.trim() || (base === live && !data.h1.trim())) {
-      throw Error(`Missing reference content at ${url}`);
+      throw Error(`Missing reference content at ${response.url}`);
     }
     const runControls = base === preview && viewport === sizes.mobile;
     const keys = runControls ? await keyboardChecks(page, route) : {};
     return {
-      url: final.href, status: response.status(), ...data, ...keys,
+      ...response, ...data, ...keys,
     };
   } finally {
     await page.close();

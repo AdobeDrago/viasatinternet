@@ -91,3 +91,39 @@ jobs:
           git add -- dragoscore.json
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "chore(badges): publish main DragoScore"
           git push origin HEAD:refs/heads/dragoscore-results
+
+  visual:
+    name: Visual comparison
+    needs: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright-core install --with-deps chromium --only-shell
+      - uses: actions/download-artifact@v4
+        with:
+          name: dragoscore
+          path: ${{ runner.temp }}/audit
+      - name: Compare live and preview screenshots
+        run: node tools/lint/dragoscore/visual.mjs "$RUNNER_TEMP/audit/dragoscore.json" "$RUNNER_TEMP/visuals"
+      - uses: actions/upload-artifact@v4
+        id: screenshots
+        with:
+          name: dragoscore-visuals
+          path: ${{ runner.temp }}/visuals
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Link the screenshot report
+        env:
+          ARTIFACT_URL: ${{ steps.screenshots.outputs.artifact-url }}
+        run: echo "[Download the screenshots and visual report]($ARTIFACT_URL). Extract the archive and open \`index.html\`." >> "$GITHUB_STEP_SUMMARY"

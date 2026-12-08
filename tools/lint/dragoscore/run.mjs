@@ -43,7 +43,7 @@ export default function buildReport(root, observations, qualityPassed, provenanc
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-async function verifyRuntime(api, expectedHash) {
+export async function verifyRuntime(api, expectedHash) {
   const response = await api.get(`${preview}/scripts/scripts.js`, { timeout: 20000 });
   if (!response.ok() || hash(await response.body()) !== expectedHash) {
     throw Error('The deployed main runtime does not match the audited checkout. Retry after preview updates.');
