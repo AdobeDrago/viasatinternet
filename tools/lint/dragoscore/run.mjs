@@ -8,6 +8,7 @@ import {
   inspectRoute, live, preview, routes, sizes,
 } from './browser.mjs';
 import { comparePage, scoreAudit } from './score.mjs';
+import renderSummary from './summary.mjs';
 
 function compact({ text, headings, ...observations }) {
   return observations;
@@ -88,13 +89,7 @@ async function main() {
     renameSync(temp, output);
     process.stdout.write(`DragoScore ${report.score}/100 for ${commit}\n`);
     if (process.env.GITHUB_STEP_SUMMARY) {
-      writeFileSync(
-        process.env.GITHUB_STEP_SUMMARY,
-        `## DragoScore ${report.score}/100\n\nAudited \`main@${commit.slice(0, 12)}\` across ${routes.length} root routes.\n\n`
-        + '| EDS / 90 | Demonstration / 5 | Editorial / 5 |\n| --- | --- | --- |\n'
-        + `| ${report.edsCapability} | ${report.pageDemonstration} | ${report.editorialMatching} |\n`,
-        { flag: 'a' },
-      );
+      writeFileSync(process.env.GITHUB_STEP_SUMMARY, renderSummary(report), { flag: 'a' });
     }
   } finally {
     await browser.close();

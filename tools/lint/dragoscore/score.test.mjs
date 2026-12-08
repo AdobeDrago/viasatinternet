@@ -3,6 +3,7 @@ import test from 'node:test';
 import { routes } from './browser.mjs';
 import buildReport from './run.mjs';
 import { comparePage } from './score.mjs';
+import renderSummary from './summary.mjs';
 
 function sample() {
   return {
@@ -42,6 +43,26 @@ test('a missing or duplicate route cannot produce a score', () => {
   assert.throws(() => buildReport('.', pages.slice(1), true, {}), /13 root routes/);
   pages.splice(0, 1, pages[1]);
   assert.throws(() => buildReport('.', pages, true, {}), /13 root routes/);
+});
+
+test('run summary shows the score, evidence and route comparisons from this audit', () => {
+  const report = buildReport('.', observations(), true, { commit: '0123456789abcdef' });
+  const summary = renderSummary(report);
+  assert.ok(summary.includes(`## DragoScore ${report.score}/100`));
+  assert.ok(summary.includes('main@0123456789ab'));
+  assert.ok(summary.includes(`| EDS capability | ${report.edsCapability} | 90 |`));
+  report.categories.forEach(({
+    name, points, weight, checks,
+  }) => {
+    assert.ok(summary.includes(`${name} (${points}/${weight} points)`));
+    checks.forEach((check) => {
+      assert.ok(summary.includes(`| ${check.name} | ${check.rating}/4 |`));
+      check.evidence.forEach((item) => assert.ok(summary.includes(item)));
+    });
+  });
+  assert.ok(summary.includes('| DA block library insertion | 0/4 | No verified evidence |'));
+  routes.forEach((route) => assert.ok(summary.includes(`| \`${route}\` | 2/2 | 4/4 |`)));
+  assert.ok(summary.includes('| **All routes** | 26/26 | 52/52 |'));
 });
 
 test('score changes with measured behavior and wording using the 90/5/5 weights', () => {
