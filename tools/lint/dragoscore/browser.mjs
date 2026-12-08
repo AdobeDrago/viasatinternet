@@ -84,6 +84,8 @@ async function keyboardChecks(page, route) {
   return result;
 }
 
+class PageUnavailable extends Error {}
+
 async function loadPage(page, base, route) {
   const url = base + route;
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -91,7 +93,7 @@ async function loadPage(page, base, route) {
   const expected = new URL(url);
   if (!response?.ok() || final.hostname.replace(/^www\./, '') !== expected.hostname.replace(/^www\./, '')
     || (final.pathname.replace(/\/$/, '') || '/') !== route) {
-    throw Error(`Expected ${url}, received ${response?.status()} at ${final.href}`);
+    throw new PageUnavailable(`Expected ${url}, received ${response?.status()} at ${final.href}`);
   }
   await page.locator('main, [role="main"]').first().waitFor({ timeout: 15000 });
   if (base === preview) {
@@ -112,7 +114,7 @@ async function inspect(browser, base, route, viewport, capture) {
     const response = await loadPage(page, base, route);
     const data = await page.evaluate(snapshot);
     if (!data.text.trim() || (base === live && !data.h1.trim())) {
-      throw Error(`Missing reference content at ${response.url}`);
+      throw new PageUnavailable(`Missing page content at ${response.url}`);
     }
     if (capture) await capture(page, base, route, viewport);
     const runControls = base === preview && viewport === sizes.mobile;
@@ -125,21 +127,39 @@ async function inspect(browser, base, route, viewport, capture) {
   }
 }
 
+async function inspectLive(browser, route, size, capture) {
+  try {
+    return await inspect(browser, live, route, size, capture);
+  } catch (error) {
+    if (error instanceof PageUnavailable || error.name === 'TimeoutError'
+      || error.message.startsWith('page.goto: net::ERR_')) {
+      return { unavailable: error.message.split('\n')[0] };
+    }
+    throw error;
+  }
+}
+
 export async function inspectRoute(browser, route, capture) {
   // Keep one visit per host in flight while collecting both viewport results.
-  const visit = (size) => Promise.allSettled([live, preview]
-    .map((base) => inspect(browser, base, route, size, capture)));
+  const visit = (size) => Promise.allSettled([
+    inspectLive(browser, route, size, capture), inspect(browser, preview, route, size, capture),
+  ]);
   const desktop = await visit(sizes.desktop);
   const handheld = await visit(sizes.mobile);
   const results = [...desktop, ...handheld];
   const failures = results.filter((r) => r.status === 'rejected');
   if (failures.length) throw Error(failures.map((r) => r.reason.message).join('\n'));
   const [reference, candidate, liveMobile, mobile] = results.map((r) => r.value);
+  const unavailable = {};
+  if (reference.unavailable) unavailable.desktop = reference.unavailable;
+  if (liveMobile.unavailable) unavailable.mobile = liveMobile.unavailable;
   return {
     route,
-    reference,
+    unavailable,
+    reference: reference.unavailable ? null : reference,
     candidate,
     mobile,
-    liveMobile: { url: liveMobile.url, status: liveMobile.status, h1Top: liveMobile.h1Top },
+    liveMobile: liveMobile.unavailable ? null
+      : { url: liveMobile.url, status: liveMobile.status, h1Top: liveMobile.h1Top },
   };
 }

@@ -74,9 +74,13 @@ export function scoreAudit(root, pages, qualityPassed) {
   const themed = count(({ candidate: p }) => p.template && p.styles.includes('/styles/viasatinternet.css'));
   const shells = count(({ candidate: p }) => p.nav && p.footer);
   const fits = count(({ mobile: p }) => p.fits);
-  const titles = count((p) => p.editorial.h1Matches);
+  const desktop = count((p) => p.reference);
+  const mobile = count((p) => p.liveMobile);
+  const paired = count((p) => p.reference && p.liveMobile);
+  const titles = count((p) => p.editorial?.h1Matches);
   const closeTop = (a, b) => a !== null && b !== null && Math.abs(a - b) <= 80;
-  const aligned = count((p) => closeTop(p.mobile.h1Top, p.liveMobile.h1Top)
+  const aligned = count((p) => p.reference && p.liveMobile
+    && closeTop(p.mobile.h1Top, p.liveMobile.h1Top)
     && closeTop(p.reference.h1Top, p.candidate.h1Top));
   const forms = count((p) => p.candidate.forms);
   const validated = count((p) => p.mobile.blankRejected);
@@ -279,27 +283,33 @@ export function scoreAudit(root, pages, qualityPassed) {
         'Retest and reproducibility',
         total > 0 && 'Route manifest executed',
         total > 0 && 'HTTP status and final URLs captured',
-        total > 0 && 'Two viewports compared',
-        total > 0 && 'Runtime hash verified and evidence retained per route',
+        demonstrable(paired, 'compared on both viewports'),
+        paired === total && 'Runtime hash verified and comparison evidence retained per route',
       ),
     ]),
   ];
-  const sum = (field) => pages.reduce((n, page) => n + page.editorial[field], 0);
+  const sum = (field) => pages.reduce((n, page) => n + (page.editorial?.[field] ?? 0), 0);
   const editorial = {
     headingsMatched: sum('headingsMatched'),
     headingsTotal: sum('headingsTotal'),
     phrasesMatched: sum('phrasesMatched'),
     phrasesTotal: sum('phrasesTotal'),
   };
-  const wording = 2 * (editorial.headingsMatched / editorial.headingsTotal)
-    + 3 * (editorial.phrasesMatched / editorial.phrasesTotal);
+  const wording = desktop ? 2 * (editorial.headingsMatched / editorial.headingsTotal)
+    + 3 * (editorial.phrasesMatched / editorial.phrasesTotal) : null;
   const eds = groups.slice(0, 7).reduce((n, item) => n + item.points, 0);
   const demo = groups[7].points;
+  const score = round(eds + demo + (wording ?? 0));
+  const scoreMaximum = desktop ? 100 : 95;
+  const partial = paired < total;
   return {
-    score: round(eds + demo + wording),
+    score,
+    scoreMaximum,
+    badgeMessage: `${score}/${scoreMaximum}${partial ? ' (partial)' : ''}`,
+    coverage: { desktop, mobile, total },
     edsCapability: round(eds),
     pageDemonstration: round(demo),
-    editorialMatching: round(wording),
+    editorialMatching: wording === null ? null : round(wording),
     editorial,
     categories: groups.map((g) => ({ ...g, weight: round(g.weight), points: round(g.points) })),
   };

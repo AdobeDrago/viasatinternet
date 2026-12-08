@@ -62,7 +62,30 @@ test('run summary shows the score, evidence and route comparisons from this audi
   });
   assert.ok(summary.includes('| DA block library insertion | 0/4 | No verified evidence |'));
   routes.forEach((route) => assert.ok(summary.includes(`| \`${route}\` | 2/2 | 4/4 |`)));
-  assert.ok(summary.includes('| **All routes** | 26/26 | 52/52 |'));
+  assert.ok(summary.includes('| **Compared routes** | 26/26 | 52/52 |'));
+});
+
+test('live denials preserve all preview routes and use only measured editorial evidence', () => {
+  const pages = observations();
+  pages.slice(1).forEach((p) => { p.reference = null; });
+  pages.forEach((p) => { p.liveMobile = null; });
+  const report = buildReport('.', pages, true, { commit: '0123456789abcdef' });
+  assert.deepEqual(report.coverage, { desktop: 1, mobile: 0, total: 13 });
+  assert.equal(report.editorialMatching, 5);
+  assert.equal(report.editorial.headingsTotal, 2);
+  assert.equal(report.routes[1].editorial, null);
+  assert.equal(report.routes.length, 13);
+  assert.equal(report.categories[7].checks[0].rating, 2);
+  assert.equal(report.badgeMessage, `${report.score}/100 (partial)`);
+  assert.match(renderSummary(report), /1\/13 desktop and 0\/13 mobile/);
+
+  pages[0].reference = null;
+  const blocked = buildReport('.', pages, true, { commit: '0123456789abcdef' });
+  assert.equal(blocked.editorialMatching, null);
+  assert.equal(blocked.scoreMaximum, 95);
+  assert.ok(Number.isFinite(blocked.score));
+  assert.equal(blocked.badgeMessage, `${blocked.score}/95 (partial)`);
+  assert.match(renderSummary(blocked), /Editorial matching \| Unavailable/);
 });
 
 test('score changes with measured behavior and wording using the 90/5/5 weights', () => {

@@ -153,23 +153,27 @@ async function main() {
     const { route, viewport } = pairs[i];
     const file = filename(route, viewport);
     const pair = { route, viewport, file };
+    let images;
     try {
-      const [before, after] = await Promise.all([
+      images = await Promise.all([
         readFile(join(output, 'live', file)), readFile(join(output, 'preview', file)),
       ]);
-      const { image, ...metrics } = compareScreenshots(before, after);
-      await writeFile(join(output, 'diff', file), image);
-      comparisons.push({ ...pair, ...metrics });
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
       comparisons.push({
-        ...pair, unavailable: true, reason: audit.failures?.[route] || 'Screenshot unavailable',
+        ...pair,
+        unavailable: true,
+        reason: audit.unavailable?.[route]?.[viewport] || audit.failures?.[route] || 'Screenshot unavailable',
       });
+      continue; // eslint-disable-line no-continue
     }
+    const { image, ...metrics } = compareScreenshots(...images);
+    await writeFile(join(output, 'diff', file), image);
+    comparisons.push({ ...pair, ...metrics });
   }
   /* eslint-enable no-await-in-loop */
   await writeReports(output, audit, comparisons);
-  if (comparisons.some((c) => c.unavailable)) process.exitCode = 1;
+  process.stdout.write(`${comparisons.filter((c) => !c.unavailable).length}/${pairs.length} screenshot pairs compared.\n`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -19,13 +19,13 @@ function compact({ text, headings, ...observations }) {
 
 export default function buildReport(root, observations, qualityPassed, provenance) {
   if (observations.length !== routes.length || observations.some((p, i) => p.route !== routes[i])) {
-    throw Error('Expected one complete live/preview comparison for each of the 13 root routes');
+    throw Error('Expected a preview audit for each of the 13 root routes');
   }
   const pages = observations.map((p) => ({
-    ...p, editorial: comparePage(p.reference, p.candidate),
+    ...p, editorial: p.reference ? comparePage(p.reference, p.candidate) : null,
   }));
   const score = scoreAudit(root, pages, qualityPassed);
-  if (!Number.isFinite(score.score) || score.score < 0 || score.score > 100) throw Error('Invalid score');
+  if (!Number.isFinite(score.score) || score.score < 0 || score.score > score.scoreMaximum) throw Error('Invalid score');
   return {
     rubric: 'Viasat automated DragoScore v1',
     auditedAt: new Date().toISOString(),
@@ -37,7 +37,7 @@ export default function buildReport(root, observations, qualityPassed, provenanc
     ...score,
     routes: pages.map((p) => ({
       ...p,
-      reference: compact(p.reference),
+      reference: p.reference ? compact(p.reference) : null,
       candidate: compact(p.candidate),
       mobile: compact(p.mobile),
     })),
@@ -83,7 +83,11 @@ async function main() {
       process.stdout.write(`Auditing ${route}\n`);
       try {
         // eslint-disable-next-line no-await-in-loop
-        pages.push(await inspectRoute(browser, route, capture));
+        const page = await inspectRoute(browser, route, capture);
+        pages.push(page);
+        Object.entries(page.unavailable).forEach(([viewport, reason]) => {
+          process.stderr.write(`Live ${viewport} unavailable for ${route}: ${reason}\n`);
+        });
       } catch (error) {
         if (!capture) throw error;
         failures[route] = error.message;
@@ -105,7 +109,8 @@ async function main() {
         ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null,
     };
     if (captureDir) {
-      writeFileSync(join(captureDir, 'audit.json'), JSON.stringify({ ...provenance, failures }, null, 2));
+      const unavailable = Object.fromEntries(pages.map((p) => [p.route, p.unavailable]));
+      writeFileSync(join(captureDir, 'audit.json'), JSON.stringify({ ...provenance, failures, unavailable }, null, 2));
       if (process.env.GITHUB_OUTPUT) {
         writeFileSync(process.env.GITHUB_OUTPUT, 'visual_ready=true\n', { flag: 'a' });
       }
@@ -117,7 +122,7 @@ async function main() {
     const temp = `${output}.${process.pid}.tmp`;
     writeFileSync(temp, `${JSON.stringify(report, null, 2)}\n`);
     renameSync(temp, output);
-    process.stdout.write(`DragoScore ${report.score}/100 for ${commit}\n`);
+    process.stdout.write(`DragoScore ${report.badgeMessage} for ${commit}\n`);
     if (process.env.GITHUB_STEP_SUMMARY) {
       writeFileSync(process.env.GITHUB_STEP_SUMMARY, renderSummary(report), { flag: 'a' });
     }
