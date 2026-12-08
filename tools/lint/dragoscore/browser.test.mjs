@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { chromium } from 'playwright-core';
+import { inspectRoute, preview } from './browser.mjs';
+
+const html = `<main><div class="section" data-section-status="loaded"><h1>Satellite internet</h1>
+<h2>Compare plans</h2><h2 hidden>Unpublished heading</h2><p>Choose a plan today</p>
+<details><summary>First question</summary>Answer</details><details><summary>Second question</summary>Answer</details>
+<div class="table-comparison"><div class="table-comparison-switcher">
+<button aria-pressed="false" onclick="this.setAttribute('aria-pressed','true')">Select</button>
+</div></div></div></main>`;
+
+test('Chromium collects visible content and verifies keyboard state on the same control', async () => {
+  const browser = await chromium.launch();
+  try {
+    let fail = false;
+    const fixture = {
+      async newPage(options) {
+        const page = await browser.newPage(options);
+        await page.route('**/*', (route) => route.fulfill({
+          status: fail && route.request().url().startsWith(preview) ? 404 : 200,
+          contentType: 'text/html',
+          body: html,
+        }));
+        return page;
+      },
+    };
+    const faq = await inspectRoute(fixture, '/satellite-internet/faq');
+    assert.equal(faq.mobile.faqOpens, true);
+    assert.equal(faq.reference.text.includes('Unpublished heading'), false);
+    assert.deepEqual(faq.candidate.headings, ['Satellite internet', 'Compare plans']);
+    const plans = await inspectRoute(fixture, '/satellite-internet/plans');
+    assert.equal(plans.mobile.planChanges, true);
+    fail = true;
+    await assert.rejects(inspectRoute(fixture, '/'), /received 404/);
+  } finally {
+    await browser.close();
+  }
+});

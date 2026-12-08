@@ -2,9 +2,16 @@
 
 [![Code checks](https://img.shields.io/github/actions/workflow/status/AdobeDrago/viasatinternet/main.yaml?branch=main&label=code%20checks&style=for-the-badge)](https://github.com/AdobeDrago/viasatinternet/actions/workflows/main.yaml)
 [![Drago standards](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FAdobeDrago%2Fviasatinternet%2Fbadges%2Fstandards.json&style=for-the-badge)](https://github.com/AdobeDrago/viasatinternet/actions/workflows/main.yaml?query=branch%3Amain)
+[![DragoScore for the last completed main audit](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FAdobeDrago%2Fviasatinternet%2Fdragoscore-results%2Fdragoscore.json&query=%24.score&suffix=%2F100&label=DragoScore%20%C2%B7%20main%20audit&color=blue&style=for-the-badge)](https://github.com/AdobeDrago/viasatinternet/blob/dragoscore-results/dragoscore.json)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow?style=for-the-badge)](https://www.conventionalcommits.org/en/v1.0.0/)
 
 Viasat Internet site on AEM Edge Delivery Services, authored in DA.
+
+The [DragoScore workflow](.github/workflows/dragoscore.yml) audits `main` on pushes to `main` and `dragoscore-badge`. Once on the default branch it also runs daily for content changes and supports manual runs. Click the badge for the audited commit, date, 13 root routes, browser observations and ratings for each check. The first successful run creates the badge. Failed runs preserve the last completed result.
+
+The automated rubric assigns 90 points to EDS capability, 5 to page demonstration and 5 to editorial matching. The seven EDS categories retain their relative weights. Each category and the demonstration score use four checks rated 0–4 by the [scoring rules](tools/lint/dragoscore/score.mjs). A check earns its highest evidenced level. DA block-library insertion, DA starter creation and a measured performance budget currently earn zero because the runner lacks evidence for those checks. The editorial score compares visible desktop H1/H2 labels (2 points) and distinct three-word phrases within each matched page (3 points). Desktop and mobile comparisons use 1440 × 900 and 390 × 844 viewports.
+
+To reproduce a run, install the scorer dependencies with `npm ci` and Chromium with `npx playwright-core install chromium --only-shell`. Run `npm ci --ignore-scripts` in the clean, up-to-date main checkout being audited, then run `npm run dragoscore -- /path/to/main /tmp/dragoscore.json` from the scorer checkout.
 
 ## Environments
 - Preview: https://main--viasatinternet--AdobeDrago.aem.page/

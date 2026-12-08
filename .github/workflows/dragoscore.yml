@@ -1,0 +1,93 @@
+name: DragoScore
+on:
+  push:
+    branches: [main, dragoscore-badge]
+  workflow_dispatch:
+  schedule:
+    - cron: '27 7 * * *'
+
+permissions:
+  contents: read
+
+# Serialize publications across the feature branch, main and content-only retests.
+concurrency:
+  group: viasat-dragoscore
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HUSKY: 0
+    outputs:
+      audited_sha: ${{ steps.site.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: scorer
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        id: site
+        with:
+          ref: ${{ github.ref == 'refs/heads/main' && github.sha || 'main' }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            scorer/package-lock.json
+            site/package-lock.json
+      - run: npm ci
+        working-directory: scorer
+      - run: npm ci --ignore-scripts
+        working-directory: site
+      - run: npx --no-install playwright-core install --with-deps chromium --only-shell
+        working-directory: scorer
+      - run: node --test tools/lint/dragoscore/*.test.mjs
+        working-directory: scorer
+      - name: Compare main with live Viasat
+        working-directory: scorer
+        env:
+          DRAGOSCORE_MAIN_SHA: ${{ steps.site.outputs.commit }}
+        run: npm run dragoscore -- ../site "$RUNNER_TEMP/dragoscore.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dragoscore
+          path: ${{ runner.temp }}/dragoscore.json
+          if-no-files-found: error
+
+  publish:
+    needs: audit
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dragoscore-badge'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: dragoscore
+          path: ${{ runner.temp }}/audit
+      - name: Publish the latest completed main audit
+        env:
+          AUDITED_SHA: ${{ needs.audit.outputs.audited_sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" != "$AUDITED_SHA" ]]; then
+            echo "Main moved during the audit. Leaving the previous result in place."
+            exit 1
+          fi
+          existing=$(git ls-remote origin refs/heads/dragoscore-results)
+          if [[ -n "$existing" ]]; then
+            git fetch --depth=1 origin refs/heads/dragoscore-results
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan dragoscore-results
+          fi
+          cp "$RUNNER_TEMP/audit/dragoscore.json" dragoscore.json
+          git add -- dragoscore.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "chore(badges): publish main DragoScore"
+          git push origin HEAD:refs/heads/dragoscore-results

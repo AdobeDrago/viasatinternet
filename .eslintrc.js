@@ -36,6 +36,8 @@ module.exports = {
     files: ['tools/lint/**/*.mjs', '*.config.mjs'],
     env: { browser: false, node: true },
     rules: {
+      'import/no-extraneous-dependencies': ['error', { devDependencies: true }],
+      'import/extensions': ['error', 'ignorePackages', { js: 'always', mjs: 'always' }],
       'security/detect-unsafe-regex': 'off',
       'security/detect-non-literal-regexp': 'off',
       'security/detect-possible-timing-attacks': 'off',
