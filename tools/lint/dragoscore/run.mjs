@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -9,6 +10,7 @@ import {
 } from './browser.mjs';
 import { comparePage, scoreAudit } from './score.mjs';
 import renderSummary from './summary.mjs';
+import { saveCapture } from './visual.mjs';
 
 function compact({ text, headings, ...observations }) {
   return observations;
@@ -43,7 +45,7 @@ export default function buildReport(root, observations, qualityPassed, provenanc
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-export async function verifyRuntime(api, expectedHash) {
+async function verifyRuntime(api, expectedHash) {
   const response = await api.get(`${preview}/scripts/scripts.js`, { timeout: 20000 });
   if (!response.ok() || hash(await response.body()) !== expectedHash) {
     throw Error('The deployed main runtime does not match the audited checkout. Retry after preview updates.');
@@ -51,8 +53,8 @@ export async function verifyRuntime(api, expectedHash) {
 }
 
 async function main() {
-  const [site = '.', output] = process.argv.slice(2);
-  if (!output) throw Error('Usage: npm run dragoscore -- <clean main checkout> <output.json>');
+  const [site = '.', output, captureDir] = process.argv.slice(2);
+  if (!output) throw Error('Usage: npm run dragoscore -- <clean main checkout> <output.json> [capture directory]');
   const root = resolve(site);
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
   if (git('status', '--porcelain')) throw Error('Audit a clean main checkout to pin the repository evidence');
@@ -62,6 +64,12 @@ async function main() {
   const lint = spawnSync('npm', ['run', 'check'], { cwd: root, stdio: 'inherit' });
   if (lint.error || lint.status === null) throw Error('Could not run the project checks');
   const runtimeSha256 = hash(readFileSync(join(root, 'scripts/scripts.js')));
+  let capture;
+  if (captureDir) {
+    await mkdir(captureDir);
+    await Promise.all(['live', 'preview'].map((side) => mkdir(join(captureDir, side))));
+    capture = (page, base, route, viewport) => saveCapture(page, base, route, viewport, captureDir);
+  }
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext();
@@ -72,7 +80,7 @@ async function main() {
       const route = routes[i];
       process.stdout.write(`Auditing ${route}\n`);
       // eslint-disable-next-line no-await-in-loop
-      pages.push(await inspectRoute(browser, route));
+      pages.push(await inspectRoute(browser, route, capture));
     }
     await verifyRuntime(context.request, runtimeSha256);
     const report = buildReport(root, pages, lint.status === 0, {

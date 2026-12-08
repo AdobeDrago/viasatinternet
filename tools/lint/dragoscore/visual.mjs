@@ -4,11 +4,9 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
-import { chromium } from 'playwright-core';
 import {
-  live, loadPage, preview, routes, sizes,
+  live, preview, routes, sizes,
 } from './browser.mjs';
-import { verifyRuntime } from './run.mjs';
 
 const threshold = 0.1;
 
@@ -45,12 +43,13 @@ export function compareScreenshots(before, after) {
   };
 }
 
-export async function capturePage(browser, base, route, viewport) {
-  const page = await browser.newPage({
-    viewport, deviceScaleFactor: 1, reducedMotion: 'reduce', colorScheme: 'light', locale: 'en-US',
-  });
+const filename = (route, viewport) => `${route.slice(1).replaceAll('/', '__') || 'home'}-${viewport}.png`;
+
+export async function saveCapture(page, base, route, size, output) {
+  const side = base === live ? 'live' : 'preview';
+  const viewport = size === sizes.desktop ? 'desktop' : 'mobile';
+  const path = join(output, side, filename(route, viewport));
   try {
-    await loadPage(page, base, route);
     // Visit each viewport to activate lazy media, then restore the top before capture.
     const height = await page.evaluate(async () => {
       const root = document.documentElement;
@@ -83,17 +82,19 @@ export async function capturePage(browser, base, route, viewport) {
       checkHeight();
       return root.scrollHeight;
     });
-    return await page.screenshot({
+    await page.screenshot({
+      path,
       fullPage: true,
       clip: {
-        x: 0, y: 0, width: viewport.width, height,
+        x: 0, y: 0, width: size.width, height,
       },
       animations: 'disabled',
       caret: 'hide',
       timeout: 30000,
     });
-  } finally {
-    await page.close();
+  } catch (error) {
+    process.stderr.write(`Could not capture ${base}${route} (${viewport}): ${error.message}\n`);
+    await writeFile(`${path}.error.txt`, error.message);
   }
 }
 
@@ -109,8 +110,12 @@ async function writeReports(output, audit, comparisons) {
     threshold,
     comparisons,
   }, null, 2)}\n`);
-  const rows = comparisons.map((c) => `<tr><td>${c.route}</td><td>${c.viewport}</td><td>${c.changedPercent.toFixed(2)}%</td>
-    <td><a href="live/${c.file}">Live</a></td><td><a href="preview/${c.file}">Preview</a></td><td><a href="diff/${c.file}">Diff</a></td></tr>`);
+  const rows = comparisons.map((c) => {
+    const links = c.unavailable ? '<td colspan="3">See capture errors in the archive</td>'
+      : `<td><a href="live/${c.file}">Live</a></td><td><a href="preview/${c.file}">Preview</a></td><td><a href="diff/${c.file}">Diff</a></td>`;
+    const percent = c.unavailable ? 'Unavailable' : `${c.changedPercent.toFixed(2)}%`;
+    return `<tr><td>${c.route}</td><td>${c.viewport}</td><td>${percent}</td>${links}</tr>`;
+  });
   await writeFile(join(output, 'index.html'), `<!doctype html><html lang="en"><meta charset="utf-8">
 <title>Viasat visual comparisons</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>body{font:1rem system-ui;margin:2rem auto;padding:0 1rem;max-width:72rem}table{border-collapse:collapse}th,td{padding:.5rem;text-align:left;border-bottom:1px solid #ccc}</style>
@@ -120,13 +125,13 @@ async function writeReports(output, audit, comparisons) {
   if (process.env.GITHUB_STEP_SUMMARY) {
     const lines = [
       '## Visual comparison', '',
-      `${comparisons.length} comparisons across ${routes.length} routes. Desktop uses 1440 × 900 and mobile uses 390 × 844.`,
+      `${comparisons.filter((c) => !c.unavailable).length}/${comparisons.length} comparisons completed across ${routes.length} routes. Desktop uses 1440 × 900 and mobile uses 390 × 844.`,
       method, 'These measurements are reported separately from the badge score.', '',
       '| Route | Desktop pixels changed | Mobile pixels changed |', '| --- | ---: | ---: |',
       ...routes.map((route) => {
         const values = comparisons.filter((c) => c.route === route)
-          .map((c) => c.changedPercent.toFixed(2));
-        return `| ${route} | ${values[0]}% | ${values[1]}% |`;
+          .map((c) => (c.unavailable ? 'Unavailable' : `${c.changedPercent.toFixed(2)}%`));
+        return `| ${route} | ${values[0]} | ${values[1]} |`;
       }),
       '',
     ];
@@ -136,41 +141,33 @@ async function writeReports(output, audit, comparisons) {
 
 async function main() {
   const [source, output] = process.argv.slice(2);
-  if (!source || !output) throw Error('Usage: node visual.mjs <dragoscore.json> <new output directory>');
+  if (!source || !output) throw Error('Usage: node visual.mjs <dragoscore.json> <capture directory>');
   const audit = JSON.parse(await readFile(source, 'utf8'));
-  await mkdir(output);
-  await Promise.all(['live', 'preview', 'diff'].map((name) => mkdir(join(output, name))));
-  const browser = await chromium.launch();
-  try {
-    const context = await browser.newContext();
-    await verifyRuntime(context.request, audit.runtimeSha256);
-    const comparisons = [];
-    const pairs = routes.flatMap((route) => Object.entries(sizes)
-      .map(([viewport, size]) => ({ route, viewport, size })));
-    // Limit browser and image memory to one comparison at a time.
-    /* eslint-disable no-await-in-loop */
-    for (let i = 0; i < pairs.length; i += 1) {
-      const { route, viewport, size } = pairs[i];
-      process.stdout.write(`Comparing ${viewport} ${route}\n`);
+  await mkdir(join(output, 'diff'), { recursive: true });
+  const comparisons = [];
+  const pairs = routes.flatMap((route) => Object.keys(sizes)
+    .map((viewport) => ({ route, viewport })));
+  // Decode and compare one full-page image pair at a time.
+  /* eslint-disable no-await-in-loop */
+  for (let i = 0; i < pairs.length; i += 1) {
+    const { route, viewport } = pairs[i];
+    const file = filename(route, viewport);
+    const pair = { route, viewport, file };
+    try {
       const [before, after] = await Promise.all([
-        capturePage(browser, live, route, size), capturePage(browser, preview, route, size),
+        readFile(join(output, 'live', file)), readFile(join(output, 'preview', file)),
       ]);
       const { image, ...metrics } = compareScreenshots(before, after);
-      const file = `${route.slice(1).replaceAll('/', '__') || 'home'}-${viewport}.png`;
-      await Promise.all([
-        writeFile(join(output, 'live', file), before), writeFile(join(output, 'preview', file), after),
-        writeFile(join(output, 'diff', file), image),
-      ]);
-      comparisons.push({
-        route, viewport, file, ...metrics,
-      });
+      await writeFile(join(output, 'diff', file), image);
+      comparisons.push({ ...pair, ...metrics });
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      comparisons.push({ ...pair, unavailable: true });
     }
-    /* eslint-enable no-await-in-loop */
-    await verifyRuntime(context.request, audit.runtimeSha256);
-    await writeReports(output, audit, comparisons);
-  } finally {
-    await browser.close();
   }
+  /* eslint-enable no-await-in-loop */
+  await writeReports(output, audit, comparisons);
+  if (comparisons.some((c) => c.unavailable)) process.exitCode = 1;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

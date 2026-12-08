@@ -84,7 +84,7 @@ async function keyboardChecks(page, route) {
   return result;
 }
 
-export async function loadPage(page, base, route) {
+async function loadPage(page, base, route) {
   const url = base + route;
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   const final = new URL(page.url());
@@ -106,7 +106,7 @@ export async function loadPage(page, base, route) {
   return { url: final.href, status: response.status() };
 }
 
-async function inspect(browser, base, route, viewport) {
+async function inspect(browser, base, route, viewport, capture) {
   const page = await browser.newPage({ viewport });
   try {
     const response = await loadPage(page, base, route);
@@ -114,6 +114,7 @@ async function inspect(browser, base, route, viewport) {
     if (!data.text.trim() || (base === live && !data.h1.trim())) {
       throw Error(`Missing reference content at ${response.url}`);
     }
+    if (capture) await capture(page, base, route, viewport);
     const runControls = base === preview && viewport === sizes.mobile;
     const keys = runControls ? await keyboardChecks(page, route) : {};
     return {
@@ -124,10 +125,12 @@ async function inspect(browser, base, route, viewport) {
   }
 }
 
-export async function inspectRoute(browser, route) {
+export async function inspectRoute(browser, route, capture) {
   const [reference, candidate, liveMobile, mobile] = await Promise.all([
-    inspect(browser, live, route, sizes.desktop), inspect(browser, preview, route, sizes.desktop),
-    inspect(browser, live, route, sizes.mobile), inspect(browser, preview, route, sizes.mobile),
+    inspect(browser, live, route, sizes.desktop, capture),
+    inspect(browser, preview, route, sizes.desktop, capture),
+    inspect(browser, live, route, sizes.mobile, capture),
+    inspect(browser, preview, route, sizes.mobile, capture),
   ]);
   return {
     route,

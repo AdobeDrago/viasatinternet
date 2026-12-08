@@ -25,7 +25,14 @@ test('Chromium collects visible content and verifies keyboard state on the same 
         return page;
       },
     };
-    const faq = await inspectRoute(fixture, '/satellite-internet/faq');
+    const captured = [];
+    const recordCapture = async (page, base, route, size) => {
+      assert.equal(page.url(), base + route);
+      assert.equal(await page.locator('details[open]').count(), 0);
+      captured.push([base, size.width].join('/'));
+    };
+    const faq = await inspectRoute(fixture, '/satellite-internet/faq', recordCapture);
+    assert.equal(new Set(captured).size, 4);
     assert.equal(faq.mobile.faqOpens, true);
     assert.equal(faq.reference.text.includes('Unpublished heading'), false);
     assert.deepEqual(faq.candidate.headings, ['Satellite internet', 'Compare plans']);
