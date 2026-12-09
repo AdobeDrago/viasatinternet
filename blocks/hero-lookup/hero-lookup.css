@@ -22,6 +22,12 @@
   color: var(--viasat-on-dark-text);
 }
 
+/* while address suggestions are open, lift the hero above the next block (e.g. hero-promo,
+   also its own isolated layer) so the list can overlap it */
+.hero-lookup:has(.address-lookup-suggestions:not([hidden])) {
+  z-index: 1;
+}
+
 .hero-lookup .hero-lookup-media picture {
   position: absolute;
   z-index: -1;
