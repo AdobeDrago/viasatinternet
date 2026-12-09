@@ -1,5 +1,39 @@
-import { decorateIcons } from './aem.js';
+import { decorateIcons, getMetadata } from './aem.js';
 import { readFragment } from './fetch-plain.js';
+
+const HERO_SELECTORS = '.hero-lookup, .hero-photo, .hero-lookup-wrapper, .hero-photo-wrapper';
+
+/** Normalizes a pathname for route comparison (local `/content`, `/index`, trailing slash). */
+export function normalizePath(pathname) {
+  return pathname.replace(/^\/content(?=\/)/, '').replace(/\/index$|\/$/, '') || '/';
+}
+
+function hasLeadingHero() {
+  const first = document.querySelector('main > div')?.firstElementChild;
+  return Boolean(first?.matches(HERO_SELECTORS));
+}
+
+/**
+ * Resolves the desktop header background style for the current page.
+ * Honors optional page metadata (`Header Style`: `gradient`, `dark-gradient`, `transparent`,
+ * `solid`), defaulting to `solid` when there is no leading hero, `gradient` (orange) on the
+ * home page, and `dark-gradient` (black) on subpages with a hero.
+ * @returns {'gradient' | 'dark-gradient' | 'transparent' | 'solid'}
+ */
+export function resolveHeaderStyle() {
+  const style = getMetadata('header-style').trim().toLowerCase();
+  if (style === 'gradient' || style === 'orange' || style === 'orange-gradient') return 'gradient';
+  if (style === 'dark-gradient' || style === 'dark') return 'dark-gradient';
+  if (style === 'transparent' || style === 'none') return 'transparent';
+  if (style === 'solid' || style === 'light') return 'solid';
+  if (!hasLeadingHero()) return 'solid';
+  return normalizePath(window.location.pathname) === '/' ? 'gradient' : 'dark-gradient';
+}
+
+export function applyHeaderStyle(header) {
+  if (!header) return;
+  header.dataset.navStyle = resolveHeaderStyle();
+}
 
 /** Both the utility-first and the brand-first authoring layouts put the brand first after this. */
 function arrangeNav(main) {
@@ -129,6 +163,7 @@ export function watchHeaderScroll(header) {
 
 export async function showHeaderBrand(header, path) {
   if (!header || header.querySelector('.header-brand-preview, nav')) return;
+  applyHeaderStyle(header);
   const main = await readViasatNav(path);
   const brand = main?.firstElementChild;
   if (!brand?.classList.contains('nav-brand-art') || header.querySelector('.header-brand-preview, nav')) return;
