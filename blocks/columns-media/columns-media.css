@@ -229,6 +229,36 @@
   }
 }
 
+/* video modal CTA (source bm-button lg orange gradient with play icon, no trailing arrow) */
+.columns-media .columns-media-actions a.button.video-link {
+  min-height: 56px;
+  padding: 16px 20px;
+  border: 0;
+  gap: 6px;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: var(--viasat-cta-gradient);
+  color: var(--viasat-white);
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.columns-media .columns-media-actions a.button.video-link:hover {
+  background-color: transparent;
+  background-image: var(--viasat-cta-gradient-hover);
+  color: var(--viasat-white);
+}
+
+.columns-media .columns-media-actions a.button.video-link:is(:focus-visible, :active) {
+  background-color: transparent;
+  background-image: var(--viasat-cta-gradient-pressed);
+  color: var(--viasat-white);
+}
+
+.columns-media .columns-media-actions a.button.video-link::after {
+  content: none;
+}
+
 @media (width >= 600px) {
   .columns-media .columns-media-img-col img {
     aspect-ratio: 9 / 4;
