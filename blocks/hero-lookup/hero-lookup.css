@@ -55,10 +55,10 @@
   text-shadow: none;
 }
 
-/* source heading-3xl: 32px/40px at 375, 48px/56px from 1024 */
+/* The homepage uses the larger heading scale. */
 .hero-lookup .hero-lookup-content > h1 {
-  font-size: clamp(32px, 3vw + 18.4px, 48px);
-  line-height: calc(1em + 8px);
+  font-size: clamp(2rem, 3vw + 1.15rem, 3rem);
+  line-height: clamp(2.5rem, 4vw + 1.2rem, 3.5rem);
 }
 
 /* subheading and promo line (source bm-sem-typo-heading-md) */
@@ -69,10 +69,10 @@
   line-height: var(--viasat-lead-line-height);
 }
 
-/* source: 12px legal text in a 24px line box */
+/* Production sets 12px fine print inside the paragraph's 24px line box. */
 .hero-lookup .hero-lookup-content > .hero-lookup-disclaimer {
   font-size: var(--body-font-size-xs);
-  line-height: 24px;
+  line-height: 1.5rem;
 }
 
 /* ---------- glass address form ---------- */
@@ -200,8 +200,11 @@
   background-image: var(--viasat-hero-dark-fade);
 }
 
-.hero-lookup.left .hero-lookup-content > h1 {
-  font-size: clamp(28px, 2vw + 18.4px, 40px);
+/* Left-aligned heroes and the hero introducing the plan grid use heading-3xl. */
+.hero-lookup.left .hero-lookup-content > h1,
+.section:has(+ .cards-plans-container) .hero-lookup .hero-lookup-content > h1 {
+  font-size: clamp(1.75rem, 2vw + 1.15rem, 2.5rem);
+  line-height: clamp(2.25rem, 4vw + 0.7rem, 3rem);
 }
 
 .hero-lookup.left .hero-lookup-content > .button-wrapper {

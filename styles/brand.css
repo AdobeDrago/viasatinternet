@@ -61,9 +61,9 @@ body.viasatinternet {
   --link-hover-color: var(--viasat-teal);
   --heading-color: var(--viasat-ink);
 
-  /* fonts: Uni Neue (commercial) -> Red Hat Display; Source Sans Pro -> Source Sans 3 */
-  --heading-font-family: red-hat-display, viasat-heading-fallback, arial, sans-serif;
-  --body-font-family: 'source-sans-3', viasat-body-fallback, arial, sans-serif;
+  /* Viasat webfonts and their size-adjusted fallbacks */
+  --heading-font-family: 'Uni Neue', viasat-heading-fallback, arial, sans-serif;
+  --body-font-family: 'Source Sans Pro', viasat-body-fallback, arial, sans-serif;
 
   /* body sizes (source body-md 16/24, body-sm 14/20, legal 12/20, lead 20/28) */
   --body-font-size-m: 16px;
