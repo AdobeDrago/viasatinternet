@@ -18,7 +18,7 @@
 }
 
 /* topic fragments on the FAQ page */
-.default-content-wrapper .accordion-faq {
+:is(.default-content-wrapper, .fragment) .accordion-faq {
   --accordion-faq-row-height: 52px;
   --accordion-faq-row-padding: 12px;
   --accordion-faq-chevron-size: 20px;
@@ -59,7 +59,7 @@
   list-style: none;
 }
 
-.default-content-wrapper .accordion-faq .accordion-faq-item-label {
+:is(.default-content-wrapper, .fragment) .accordion-faq .accordion-faq-item-label {
   font-family: var(--body-font-family);
   font-size: var(--heading-font-size-s);
   font-weight: 600;
