@@ -305,7 +305,7 @@ export function scoreAudit(root, pages, qualityPassed) {
   return {
     score,
     scoreMaximum,
-    badgeMessage: `${score}/${scoreMaximum}${partial ? ' (partial)' : ''}`,
+    badgeMessage: `${Math.round(score)}/${scoreMaximum}${partial ? '*' : ''}`,
     coverage: { desktop, mobile, total },
     edsCapability: round(eds),
     pageDemonstration: round(demo),

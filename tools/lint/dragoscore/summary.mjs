@@ -3,9 +3,11 @@ export default function renderSummary(report) {
     branch, commit, categories, routes, editorial, coverage,
   } = report;
   const lines = [
-    `## DragoScore ${report.badgeMessage}`,
+    `## DragoScore ${report.score}/${report.scoreMaximum}`,
     '',
     `Audited \`${branch}@${commit.slice(0, 12)}\` across ${routes.length} preview routes. Live comparisons completed on ${coverage.desktop}/${coverage.total} desktop and ${coverage.mobile}/${coverage.total} mobile routes.`,
+    ...(coverage.desktop < coverage.total || coverage.mobile < coverage.total
+      ? ['The `*` on the badge means some live comparisons were unavailable.'] : []),
     ...(report.editorialMatching === null ? ['The 5 editorial points are unavailable. The subtotal covers EDS capability and page demonstration.'] : []),
     '',
     '| Component | Points earned | Available |',

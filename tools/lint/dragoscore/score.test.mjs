@@ -48,6 +48,7 @@ test('a missing or duplicate route cannot produce a score', () => {
 test('run summary shows the score, evidence and route comparisons from this audit', () => {
   const report = buildReport('.', observations(), true, { commit: '0123456789abcdef' });
   const summary = renderSummary(report);
+  assert.equal(report.badgeMessage, `${Math.round(report.score)}/100`);
   assert.ok(summary.includes(`## DragoScore ${report.score}/100`));
   assert.ok(summary.includes('main@0123456789ab'));
   assert.ok(summary.includes(`| EDS capability | ${report.edsCapability} | 90 |`));
@@ -76,7 +77,8 @@ test('live denials preserve all preview routes and use only measured editorial e
   assert.equal(report.routes[1].editorial, null);
   assert.equal(report.routes.length, 13);
   assert.equal(report.categories[7].checks[0].rating, 2);
-  assert.equal(report.badgeMessage, `${report.score}/100 (partial)`);
+  assert.equal(report.badgeMessage, `${Math.round(report.score)}/100*`);
+  assert.ok(renderSummary(report).includes('The `*` on the badge'));
   assert.match(renderSummary(report), /1\/13 desktop and 0\/13 mobile/);
 
   pages[0].reference = null;
@@ -84,7 +86,7 @@ test('live denials preserve all preview routes and use only measured editorial e
   assert.equal(blocked.editorialMatching, null);
   assert.equal(blocked.scoreMaximum, 95);
   assert.ok(Number.isFinite(blocked.score));
-  assert.equal(blocked.badgeMessage, `${blocked.score}/95 (partial)`);
+  assert.equal(blocked.badgeMessage, `${Math.round(blocked.score)}/95*`);
   assert.match(renderSummary(blocked), /Editorial matching \| Unavailable/);
 });
 

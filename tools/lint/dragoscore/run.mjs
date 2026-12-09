@@ -122,7 +122,7 @@ async function main() {
     const temp = `${output}.${process.pid}.tmp`;
     writeFileSync(temp, `${JSON.stringify(report, null, 2)}\n`);
     renameSync(temp, output);
-    process.stdout.write(`DragoScore ${report.badgeMessage} for ${commit}\n`);
+    process.stdout.write(`DragoScore ${report.score}/${report.scoreMaximum} for ${commit}\n`);
     if (process.env.GITHUB_STEP_SUMMARY) {
       writeFileSync(process.env.GITHUB_STEP_SUMMARY, renderSummary(report), { flag: 'a' });
     }
