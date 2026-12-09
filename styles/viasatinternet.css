@@ -256,6 +256,36 @@ body.viasatinternet {
   color: var(--viasat-btn-secondary-fg);
 }
 
+/* video modal CTA in default content (source bm-button lg orange gradient with play icon, no trailing arrow) */
+:where(body.viasatinternet) main .default-content-wrapper > p.button-wrapper > a.button.video-link {
+  gap: 6px;
+  min-height: 56px;
+  padding: 16px 20px;
+  border: 0;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: var(--viasat-cta-gradient);
+  color: var(--viasat-white);
+  font-size: 18px;
+  line-height: 24px;
+}
+
+:where(body.viasatinternet) main .default-content-wrapper > p.button-wrapper > a.button.video-link:hover {
+  background-color: transparent;
+  background-image: var(--viasat-cta-gradient-hover);
+  color: var(--viasat-white);
+}
+
+:where(body.viasatinternet) main .default-content-wrapper > p.button-wrapper > a.button.video-link:is(:focus-visible, :active) {
+  background-color: transparent;
+  background-image: var(--viasat-cta-gradient-pressed);
+  color: var(--viasat-white);
+}
+
+:where(body.viasatinternet) main .default-content-wrapper > p.button-wrapper > a.button.video-link::after {
+  content: none;
+}
+
 /* disabled (source opacity-disabled) */
 :where(body.viasatinternet) main a.button[aria-disabled='true'],
 :where(body.viasatinternet) main button.button:disabled {
