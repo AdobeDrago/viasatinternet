@@ -321,6 +321,14 @@ body.viasatinternet {
 /* ------------------------------------------------------------------
  * Layout and sections
  * ------------------------------------------------------------------ */
+
+/* reserve desktop utility-bar height before nav preview/header loads (avoids 64px -> 44px CLS) */
+@media (width >= 900px) {
+  :where(body.viasatinternet) header {
+    height: 44px;
+  }
+}
+
 :where(body.viasatinternet) main > .section {
   margin: 0;
   padding: var(--viasat-section-padding) 0;
@@ -381,18 +389,21 @@ body.viasatinternet {
 
 /* ------------------------------------------------------------------
  * Inlined fragments (FAQ page topic fragments: a fragment's sections
- * nest inside the host page's default content)
+ * nest inside a fragment block or the host page's default content)
  * ------------------------------------------------------------------ */
-:where(body.viasatinternet) main .default-content-wrapper > .section {
+:where(body.viasatinternet) main :is(.default-content-wrapper, .fragment) > .section {
   margin: 0;
   padding: 0;
 }
 
-:where(body.viasatinternet) main .default-content-wrapper > .section + .section {
+:where(body.viasatinternet) main .default-content-wrapper > .section + .section,
+:where(body.viasatinternet) main .fragment-wrapper + .fragment-wrapper,
+:where(body.viasatinternet) main .fragment > .section + .section {
   margin-top: 48px;
 }
 
-:where(body.viasatinternet) main .default-content-wrapper > .section h2 {
+:where(body.viasatinternet) main .default-content-wrapper > .section h2,
+:where(body.viasatinternet) main .fragment > .section.accordion-faq-container h2 {
   font-size: 24px;
   line-height: 32px;
 }
