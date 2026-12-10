@@ -2,6 +2,7 @@
 
 [![Code checks](https://img.shields.io/github/actions/workflow/status/AdobeDrago/viasatinternet/main.yaml?branch=main&label=code%20checks&style=for-the-badge)](https://github.com/AdobeDrago/viasatinternet/actions/workflows/main.yaml)
 [![Drago standards](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FAdobeDrago%2Fviasatinternet%2Fbadges%2Fstandards.json&style=for-the-badge)](https://github.com/AdobeDrago/viasatinternet/actions/workflows/main.yaml?query=branch%3Amain)
+[![DragoScore](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FAdobeDrago%2Fviasatinternet%2Fdragoscore-results%2Fdragoscore.json&query=%24.badgeMessage&label=DragoScore&color=blue&style=for-the-badge)](https://github.com/AdobeDrago/viasatinternet/actions/workflows/dragoscore.yml)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow?style=for-the-badge)](https://www.conventionalcommits.org/en/v1.0.0/)
 
 Viasat Internet site on AEM Edge Delivery Services, authored in DA.

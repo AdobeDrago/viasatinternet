@@ -1,6 +1,11 @@
 import { getMetadata } from '../../scripts/aem.js';
 import { getNavPath } from '../../scripts/scripts.js';
-import { readViasatNav, watchHeaderScroll } from '../../scripts/nav.js';
+import {
+  applyHeaderStyle,
+  normalizePath,
+  readViasatNav,
+  watchHeaderScroll,
+} from '../../scripts/nav.js';
 import { decorateFragment, getFragmentSite, loadFragment } from '../fragment/fragment.js';
 
 // media query match that indicates mobile/tablet width
@@ -108,18 +113,24 @@ function rebaseNavImages(nav, navPath) {
  * @param {Element} container The element holding the links
  */
 function decorateLinks(container) {
-  const norm = (p) => p.replace(/^\/content(?=\/)/, '').replace(/\/index$|\/$/, '') || '/';
-  const here = norm(window.location.pathname);
+  const here = normalizePath(window.location.pathname);
   container.querySelectorAll('a[href]').forEach((a) => {
     const url = new URL(a.href, window.location);
-    if (url.protocol.startsWith('http') && url.host !== window.location.host) {
+    if (!url.protocol.startsWith('http')) return;
+    if (url.host !== window.location.host) {
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       return;
     }
-    const there = norm(url.pathname);
-    if (there !== '/' && there !== here && here.startsWith(`${there}/`)) a.setAttribute('aria-current', 'true');
-    if (there === here) a.setAttribute('aria-current', 'page');
+    const there = normalizePath(url.pathname);
+    if (there === here) {
+      a.setAttribute('aria-current', 'page');
+    } else if (
+      (there === '/' && a.closest('.nav-utility'))
+      || (there !== '/' && here.startsWith(`${there}/`))
+    ) {
+      a.setAttribute('aria-current', 'true');
+    }
   });
 }
 
@@ -196,14 +207,16 @@ function buildListCarousel(list) {
 function buildStickyBar(section) {
   const bar = document.createElement('div');
   bar.className = 'nav-sticky-bar';
-  const wrapper = section.querySelector('.default-content-wrapper') || section;
   const lookup = document.createElement('div');
   lookup.className = 'nav-sticky-row nav-sticky-lookup';
   const offers = document.createElement('div');
   offers.className = 'nav-sticky-row nav-sticky-offers';
   // page metadata "Offers: off" shows the address bar without the offers strip
   const hideOffers = /^(off|false|no|hide|none)$/i.test(getMetadata('offers').trim());
-  [...wrapper.children].forEach((child) => {
+  const items = [...section.children].flatMap((child) => (
+    child.classList.contains('default-content-wrapper') ? [...child.children] : [child]
+  ));
+  items.forEach((child) => {
     if (child.matches('ul, ol')) {
       if (!hideOffers) offers.append(buildListCarousel(child));
     } else lookup.append(child);
@@ -271,10 +284,9 @@ export default async function decorate(block) {
   if (navSections) {
     // mark the link to the current page
     // "/x/index" and "/x/" are the same page; the local preview serves pages under /content
-    const norm = (p) => p.replace(/^\/content(?=\/)/, '').replace(/\/index$|\/$/, '') || '/';
-    const here = norm(window.location.pathname);
+    const here = normalizePath(window.location.pathname);
     navSections.querySelectorAll('a[href]').forEach((a) => {
-      const there = norm(new URL(a.href, window.location).pathname);
+      const there = normalizePath(new URL(a.href, window.location).pathname);
       if (there === here) a.setAttribute('aria-current', 'page');
     });
     navSections.querySelectorAll(':scope .default-content-wrapper > ul > li').forEach((navSection) => {
@@ -338,5 +350,8 @@ export default async function decorate(block) {
     navWrapper.append(buildStickyBar(navSticky));
   }
   block.append(navWrapper);
-  if (extended) watchHeaderScroll(block.parentElement);
+  if (extended) {
+    applyHeaderStyle(block.parentElement);
+    watchHeaderScroll(block.parentElement);
+  }
 }

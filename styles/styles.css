@@ -325,3 +325,15 @@ main .section.highlight {
   margin: 0;
   padding: 40px 0;
 }
+
+/* video links (scripts/media.js decorateVideoLinks): play icon before the label */
+a.video-link {
+  gap: 9px;
+}
+
+a.video-link .video-play {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: currentcolor;
+}

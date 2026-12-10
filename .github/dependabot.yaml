@@ -5,7 +5,7 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday" # Optional: defaults to a random day/time if omitted
-      time: "6:43"
+      time: "06:43"
       timezone: "America/Los_Angeles"
     cooldown:
       default-days: 4 # Waits 4 days after a package release before opening a PR

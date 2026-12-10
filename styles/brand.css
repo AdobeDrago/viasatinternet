@@ -7,7 +7,7 @@
 
 header .header-brand-preview,
 header .header-viasatinternet {
-  --viasat-nav-gradient: linear-gradient(rgb(0 0 0 / 27%), rgb(0 0 0 / 0%)), linear-gradient(rgb(204 76 0), rgb(209 90 0 / 0%));
+  --viasat-nav-gradient: linear-gradient(rgb(0 0 0 / 60%), rgb(0 0 0 / 0%));
 }
 
 body.viasatinternet {
@@ -164,17 +164,17 @@ header .nav-brand-art .nav-logo-monochrome img {
 }
 
 @media (width >= 900px) {
-  header:not(.is-scrolled) .nav-brand-art .nav-logo-monochrome {
+  header:not(.is-scrolled, [data-nav-style='solid']) .nav-brand-art .nav-logo-monochrome {
     background: none;
     mask: none;
   }
 
-  header:not(.is-scrolled) .nav-brand-art .nav-logo-monochrome img {
+  header:not(.is-scrolled, [data-nav-style='solid']) .nav-brand-art .nav-logo-monochrome img {
     opacity: 1;
   }
 
-  header:not(.is-scrolled) .nav-brand-art:is(.nav-brand, .header-brand-preview) .nav-logo-solid,
-  header.is-scrolled .nav-brand-art:is(.nav-brand, .header-brand-preview) .nav-logo-rest {
+  header:not(.is-scrolled, [data-nav-style='solid']) .nav-brand-art:is(.nav-brand, .header-brand-preview) .nav-logo-solid,
+  header:is(.is-scrolled, [data-nav-style='solid']) .nav-brand-art:is(.nav-brand, .header-brand-preview) .nav-logo-rest {
     display: none;
   }
 }
@@ -202,6 +202,18 @@ header .nav-brand-art .nav-logo-monochrome img {
     height: 0;
   }
 
+  :where(body.viasatinternet) header:has(> .header-brand-preview.has-utility) {
+    height: 44px;
+  }
+
+  :where(body.viasatinternet) header[data-nav-style='solid']:has(> .header-brand-preview) {
+    height: 92px;
+  }
+
+  :where(body.viasatinternet) header[data-nav-style='solid']:has(> .header-brand-preview.has-utility) {
+    height: 136px;
+  }
+
   :where(body.viasatinternet) header > .header-brand-preview {
     box-sizing: content-box;
     height: 92px;
@@ -209,15 +221,23 @@ header .nav-brand-art .nav-logo-monochrome img {
     background: var(--viasat-nav-gradient);
   }
 
-  :where(body.viasatinternet) header:has(> .header-brand-preview.has-utility) {
-    height: 44px;
-  }
-
   :where(body.viasatinternet) header:not(.is-utility-hidden) > .header-brand-preview.has-utility {
     border-top: 44px solid var(--viasat-ink);
   }
 
-  :where(body.viasatinternet) header.is-scrolled > .header-brand-preview {
+  :where(body.viasatinternet) header:is(.is-scrolled, [data-nav-style='solid']) > .header-brand-preview {
     background: var(--viasat-white);
   }
+}
+
+header[data-nav-style='gradient'] .header-brand-preview,
+header[data-nav-style='gradient'] .header-viasatinternet {
+  --viasat-nav-gradient: linear-gradient(rgb(0 0 0 / 27%), rgb(0 0 0 / 0%)), linear-gradient(rgb(204 76 0), rgb(209 90 0 / 0%));
+}
+
+header[data-nav-style='transparent'] .header-brand-preview,
+header[data-nav-style='transparent'] .header-viasatinternet,
+header[data-nav-style='solid'] .header-brand-preview,
+header[data-nav-style='solid'] .header-viasatinternet {
+  --viasat-nav-gradient: none;
 }
