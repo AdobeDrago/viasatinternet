@@ -1,7 +1,7 @@
 name: Code checks
 on:
   push:
-    branches-ignore: [badges] # the score branch holds only a JSON file
+    branches-ignore: [badges, dragoscore-results] # generated badge data
   pull_request:
     # `edited` re-runs the checks when the PR description changes (preview-link check)
     types: [opened, synchronize, reopened, edited, ready_for_review]
