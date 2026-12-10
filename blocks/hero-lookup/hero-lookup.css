@@ -19,6 +19,7 @@
   box-sizing: border-box;
   min-height: 600px;
   padding: 0 1.25rem 2rem;
+  background-color: var(--viasat-surface-dark);
   color: var(--viasat-on-dark-text);
 }
 
@@ -270,5 +271,42 @@
   .hero-lookup.left .hero-lookup-content a.button:is(.primary, .secondary, .accent) {
     width: auto;
     justify-content: center;
+  }
+}
+
+/* "Play video" (source bm-button neutral filled): dark ink + inset border on mobile light bg */
+.hero-lookup .hero-lookup-content a.button.video-link {
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--viasat-ink-heading);
+  background-color: var(--viasat-white);
+  color: var(--viasat-ink-heading);
+}
+
+.hero-lookup .hero-lookup-content a.button.video-link:hover,
+.hero-lookup .hero-lookup-content a.button.video-link:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--viasat-ink-heading);
+  background-color: var(--viasat-gray-100);
+  color: var(--viasat-ink-heading);
+}
+
+.hero-lookup.left .hero-lookup-content a.button.video-link {
+  justify-content: flex-start;
+}
+
+@media (width >= 900px) {
+  .hero-lookup .hero-lookup-content a.button.video-link,
+  .hero-lookup .hero-lookup-content a.button.video-link:hover,
+  .hero-lookup .hero-lookup-content a.button.video-link:focus-visible {
+    box-shadow: none;
+  }
+
+  .hero-lookup.left .hero-lookup-content > .button-wrapper:has(.video-link) {
+    align-self: flex-start;
+  }
+
+  .hero-lookup.left .hero-lookup-content a.button.video-link {
+    width: auto;
   }
 }

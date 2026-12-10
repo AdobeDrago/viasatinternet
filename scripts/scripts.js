@@ -89,30 +89,36 @@ function buildWidgetAutoBlocks(main) {
 }
 
 /**
+ * Turns standalone `/fragments/...` links into fragment blocks so host sections
+ * stay hidden until their fragments finish loading (preventing CLS).
+ * (accordion-faq resolves its own /fragments/faq/<topic>#<slug> reference rows)
+ * @param {Element} main The container element
+ */
+function buildFragmentAutoBlocks(main) {
+  const fragments = [...main.querySelectorAll('a[href*="/fragments/"]')]
+    .filter((f) => !f.closest('.fragment') && !f.closest('.accordion-faq'));
+  fragments.forEach((link) => {
+    const p = link.closest('p');
+    if (
+      p
+      && p.parentElement?.parentElement === main
+      && p.querySelectorAll('a').length === 1
+      && p.querySelector('a') === link
+      && p.textContent.trim() === link.textContent.trim()
+    ) {
+      const newLink = link.cloneNode(true);
+      p.replaceWith(buildBlock('fragment', { elems: [newLink] }));
+    }
+  });
+}
+
+/**
  * Builds all synthetic blocks in a container element.
  * @param {Element} main The container element
  */
 function buildAutoBlocks(main) {
   try {
-    // auto load `*/fragments/*` references
-    // (accordion-faq resolves its own /fragments/faq/<topic>#<slug> reference rows)
-    const fragments = [...main.querySelectorAll('a[href*="/fragments/"]')]
-      .filter((f) => !f.closest('.fragment') && !f.closest('.accordion-faq'));
-    if (fragments.length > 0) {
-      // eslint-disable-next-line import/no-cycle
-      import('../blocks/fragment/fragment.js').then(({ loadFragment }) => {
-        fragments.forEach(async (fragment) => {
-          try {
-            const { pathname } = new URL(fragment.href);
-            const frag = await loadFragment(pathname);
-            fragment.parentElement.replaceWith(...frag.children);
-          } catch (error) {
-            // eslint-disable-next-line no-console
-            console.error('Fragment loading failed', error);
-          }
-        });
-      });
-    }
+    buildFragmentAutoBlocks(main);
     buildWidgetAutoBlocks(main);
   } catch (error) {
     // eslint-disable-next-line no-console
@@ -182,6 +188,17 @@ function decorateSectionMetadata(main) {
 }
 
 /**
+ * Lazy-loads video modal helpers when the container has links to a supported video provider.
+ * @param {Element} main The main element
+ */
+export function decorateVideoModals(main) {
+  const selector = 'a[href*="scene7.com/is/content/"], a[href*="youtu"], a[href*="vimeo.com"], a[href*="vidyard.com"]';
+  if (main.querySelector(selector)) {
+    import('./media.js').then(({ decorateVideoLinks }) => decorateVideoLinks(main));
+  }
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
@@ -192,6 +209,7 @@ export function decorateMain(main) {
   decorateSectionMetadata(main);
   decorateBlocks(main);
   decorateButtons(main);
+  decorateVideoModals(main);
 }
 
 /** Resolve the authored nav to a local fragment path, defaulting to the root nav. */

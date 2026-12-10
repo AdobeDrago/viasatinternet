@@ -474,10 +474,27 @@ header .header-viasatinternet nav .nav-utility a[aria-current]:any-link {
   color: var(--viasat-warm-600);
 }
 
-/* address-lookup + offers bar: in flow under the bar */
+/*
+ * address-lookup + offers bar: overlays the page under the header and is revealed once scrolled.
+ * Out of flow at every width so the late-loading header never pushes the page down (CLS).
+ */
 header .header-viasatinternet .nav-sticky-bar {
-  position: relative;
+  position: absolute;
+  top: 100%;
+  left: 0;
   z-index: 1;
+  width: 100%;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-100%);
+  transition: transform 0.2s cubic-bezier(0.7, 0, 0.84, 0), opacity 0.15s ease-in, visibility 0s linear 0.2s;
+}
+
+header.is-scrolled .header-viasatinternet .nav-sticky-bar {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.05s, opacity 0.3s ease-out 0.05s;
 }
 
 header .header-viasatinternet .nav-sticky-row {
@@ -757,25 +774,6 @@ header .header-viasatinternet .nav-carousel-next::before {
   header .header-viasatinternet nav .nav-tools {
     display: block;
     justify-self: end;
-  }
-
-  /* address-lookup bar: revealed under the header once scrolled */
-  header .header-viasatinternet .nav-sticky-bar {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-100%);
-    transition: transform 0.2s cubic-bezier(0.7, 0, 0.84, 0), opacity 0.15s ease-in, visibility 0s linear 0.2s;
-  }
-
-  header.is-scrolled .header-viasatinternet .nav-sticky-bar {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.05s, opacity 0.3s ease-out 0.05s;
   }
 
   header .header-viasatinternet .nav-sticky-row {

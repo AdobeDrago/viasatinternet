@@ -196,14 +196,16 @@ function buildListCarousel(list) {
 function buildStickyBar(section) {
   const bar = document.createElement('div');
   bar.className = 'nav-sticky-bar';
-  const wrapper = section.querySelector('.default-content-wrapper') || section;
   const lookup = document.createElement('div');
   lookup.className = 'nav-sticky-row nav-sticky-lookup';
   const offers = document.createElement('div');
   offers.className = 'nav-sticky-row nav-sticky-offers';
   // page metadata "Offers: off" shows the address bar without the offers strip
   const hideOffers = /^(off|false|no|hide|none)$/i.test(getMetadata('offers').trim());
-  [...wrapper.children].forEach((child) => {
+  const items = [...section.children].flatMap((child) => (
+    child.classList.contains('default-content-wrapper') ? [...child.children] : [child]
+  ));
+  items.forEach((child) => {
     if (child.matches('ul, ol')) {
       if (!hideOffers) offers.append(buildListCarousel(child));
     } else lookup.append(child);
