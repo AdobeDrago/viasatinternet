@@ -202,14 +202,14 @@ main .cards-icon.cards-icon-text-only .cards-icon-link a.button.accent:hover {
  * Use on its own: it sits before `centered` (whose sizes would apply if both were set).
  */
 .cards-icon.large {
-  padding: 64px;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+  padding: 4rem;
+  box-shadow: var(--viasat-shadow-sm);
   text-align: center;
 }
 
 .cards-icon.large > ul {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px;
+  gap: 2rem;
 }
 
 .cards-icon.large .cards-icon-card-body {
@@ -222,8 +222,8 @@ main .cards-icon.cards-icon-text-only .cards-icon-link a.button.accent:hover {
 }
 
 .cards-icon.large .cards-icon-icon .icon {
-  width: 64px;
-  height: 64px;
+  width: 4rem;
+  height: 4rem;
 }
 
 .cards-icon.large .cards-icon-card-body > p:not(.cards-icon-icon) {
