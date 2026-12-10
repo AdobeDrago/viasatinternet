@@ -5,6 +5,7 @@
  * - 4 or 8 tiles: 4 per row, heading-md 20/28 title, primary text
  * - text-only step cards: centered, 24px apart, heading-md title, CTA button at the bottom
  * - centered (option, or 4 cards in a centered section): centered 48px icon, bold short text
+ * - large (option): centered 64px icon, heading-sm 18/24 label, 2 per row on mobile, shadow
  */
 
 /* ---------- icon tiles in a white panel (default) ---------- */
@@ -191,6 +192,52 @@ main .cards-icon.cards-icon-text-only .cards-icon-link a.button.accent {
 main .cards-icon.cards-icon-text-only .cards-icon-link a.button.accent:hover {
   background: var(--viasat-cta-gradient-hover);
   text-decoration: none;
+}
+
+/*
+ * ---------- large (option): centered tiles with a 64px icon (satellite-internet) ----------
+ * Source card "Here's what you can do with satellite internet!": one white panel, padding 64
+ * at every width, shadow 0 1px 4px; tiles 32px apart, 2 per row below 720px (the source
+ * grid's md breakpoint) and 3 from 720px; 16px from icon to a heading-sm 18/24 label.
+ * Use on its own: it sits before `centered` (whose sizes would apply if both were set).
+ */
+.cards-icon.large {
+  padding: 64px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+  text-align: center;
+}
+
+.cards-icon.large > ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.cards-icon.large .cards-icon-card-body {
+  align-items: center;
+}
+
+/* the icon paragraph is only as tall as the icon (`.cards-icon-card-body > p` sets 24px) */
+.cards-icon.large .cards-icon-icon {
+  line-height: 0;
+}
+
+.cards-icon.large .cards-icon-icon .icon {
+  width: 64px;
+  height: 64px;
+}
+
+.cards-icon.large .cards-icon-card-body > p:not(.cards-icon-icon) {
+  color: var(--viasat-ink);
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-s);
+  font-weight: 700;
+  line-height: var(--heading-line-height-s);
+}
+
+@media (width >= 720px) {
+  .cards-icon.large > ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* ---------- centered cards with a large icon (CAF II) ---------- */
