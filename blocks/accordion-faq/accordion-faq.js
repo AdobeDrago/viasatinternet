@@ -10,6 +10,7 @@
  */
 
 import { decorateIcons } from '../../scripts/aem.js';
+import { decorateVideoModals } from '../../scripts/scripts.js';
 import { plainText, upsertFaqJsonLd } from '../../scripts/structured-data.js';
 import fetchPlain from '../../scripts/fetch-plain.js';
 
@@ -117,6 +118,7 @@ async function resolveReferences(block) {
     }
     const [question, answer] = cells.map((cell) => document.importNode(cell, true));
     decorateIcons(answer);
+    decorateVideoModals(answer);
     row.replaceChildren(question, answer);
     row.dataset.faqSource = `${url.pathname}#${slug}`;
   }));
