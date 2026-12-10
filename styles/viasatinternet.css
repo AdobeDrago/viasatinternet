@@ -10,26 +10,36 @@
  */
 /* stylelint-disable no-descending-specificity -- variant states are grouped per variant; disabled must come last */
 
-/* fallback fonts (size-adjust measured against Arial) to limit layout shift before fonts.css */
+/* Match Arial's text width and line metrics to the self-hosted Viasat faces during font swap. */
 @font-face {
   font-family: viasat-heading-fallback;
-  font-weight: 400 800;
-  size-adjust: 95.5%;
-  ascent-override: 106.6%;
-  descent-override: 31.94%;
+  font-weight: 700;
+  size-adjust: 92.28%;
+  ascent-override: 106.83%;
+  descent-override: 28.57%;
   line-gap-override: 0%;
   src:
     local('Arial Bold'),
     local('Arial-BoldMT'),
     local('Arial');
+}
+
+@font-face {
+  font-family: viasat-heading-fallback;
+  font-weight: 800;
+  size-adjust: 93.73%;
+  ascent-override: 110.44%;
+  descent-override: 32.92%;
+  line-gap-override: 0%;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Arial');
 }
 
 @font-face {
   font-family: viasat-body-fallback;
   font-weight: 400;
-  size-adjust: 93%;
-  ascent-override: 110.11%;
-  descent-override: 43.01%;
+  size-adjust: 95.06%;
+  ascent-override: 103.51%;
+  descent-override: 28.72%;
   line-gap-override: 0%;
   src:
     local('Arial');
@@ -37,15 +47,25 @@
 
 @font-face {
   font-family: viasat-body-fallback;
-  font-weight: 600 700;
-  size-adjust: 92%;
-  ascent-override: 111.3%;
-  descent-override: 43.48%;
+  font-weight: 600;
+  size-adjust: 90.85%;
+  ascent-override: 108.31%;
+  descent-override: 30.05%;
   line-gap-override: 0%;
   src:
     local('Arial Bold'),
     local('Arial-BoldMT'),
     local('Arial');
+}
+
+@font-face {
+  font-family: viasat-body-fallback;
+  font-weight: 700;
+  size-adjust: 93.55%;
+  ascent-override: 105.19%;
+  descent-override: 29.18%;
+  line-gap-override: 0%;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Arial');
 }
 
 /* ------------------------------------------------------------------
@@ -132,6 +152,19 @@ body.viasatinternet {
 
 :where(body.viasatinternet) main .default-content-wrapper > * + :is(h2, h3, h4) {
   margin-top: 32px;
+}
+
+/* The plan grid is introduced by a heading, a lead and an optional offer note. */
+:where(body.viasatinternet) .default-content-wrapper:has(+ .cards-plans-wrapper) > h2 + p {
+  font-family: var(--heading-font-family);
+  font-size: var(--viasat-lead-font-size);
+  font-weight: var(--heading-font-weight);
+  line-height: var(--viasat-lead-line-height);
+}
+
+:where(body.viasatinternet) .default-content-wrapper:has(+ .cards-plans-wrapper) > h2 + p + p {
+  font-size: var(--body-font-size-xs);
+  line-height: 1.5rem;
 }
 
 :where(body.viasatinternet) main :is(ul, ol) {
