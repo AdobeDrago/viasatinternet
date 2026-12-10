@@ -131,6 +131,10 @@
   text-decoration: underline;
 }
 
+.accordion-faq .accordion-faq-item-body a.video-link .video-play {
+  display: none;
+}
+
 .accordion-faq .accordion-faq-item-body img {
   max-width: 100%;
   height: auto;

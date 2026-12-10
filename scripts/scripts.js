@@ -185,7 +185,7 @@ function decorateSectionMetadata(main) {
  * Lazy-loads video modal helpers when the container has links to a supported video provider.
  * @param {Element} main The main element
  */
-function decorateVideoModals(main) {
+export function decorateVideoModals(main) {
   const selector = 'a[href*="scene7.com/is/content/"], a[href*="youtu"], a[href*="vimeo.com"], a[href*="vidyard.com"]';
   if (main.querySelector(selector)) {
     import('./media.js').then(({ decorateVideoLinks }) => decorateVideoLinks(main));
