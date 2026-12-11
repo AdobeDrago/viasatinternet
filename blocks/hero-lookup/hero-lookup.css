@@ -19,7 +19,7 @@
   justify-content: flex-end;
   box-sizing: border-box;
   min-height: 600px;
-  padding: 0 20px 32px;
+  padding: 0 1.25rem 2rem;
   background-color: var(--viasat-surface-dark);
   color: var(--viasat-on-dark-text);
 }
@@ -43,7 +43,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: 1.5rem;
   width: 100%;
   max-width: var(--viasat-content-max-width);
   margin: 0 auto;
@@ -58,8 +58,8 @@
 
 /* source heading-3xl: 32px/40px at 375, 48px/56px from 1024 */
 .hero-lookup .hero-lookup-content > h1 {
-  font-size: clamp(32px, 3vw + 18.4px, 48px);
-  line-height: calc(1em + 8px);
+  font-size: clamp(2rem, 3vw + 1.15rem, 3rem);
+  line-height: calc(1em + 0.5rem);
 }
 
 /* subheading and promo line (source bm-sem-typo-heading-md) */
@@ -73,7 +73,7 @@
 /* source: 12px legal text in a 24px line box */
 .hero-lookup .hero-lookup-content > .hero-lookup-disclaimer {
   font-size: var(--body-font-size-xs);
-  line-height: 24px;
+  line-height: 1.5rem;
 }
 
 /* ---------- glass address form ---------- */
@@ -86,7 +86,7 @@
   max-width: 100%;
   border: 1px solid var(--viasat-text-secondary);
   border-radius: 12px;
-  padding: 8px;
+  padding: 0.5rem;
   background-color: color-mix(in srgb, var(--viasat-ink) 52%, transparent);
   backdrop-filter: blur(20px);
   text-align: start;
@@ -106,16 +106,16 @@
 .hero-lookup .address-lookup-form input {
   box-sizing: border-box;
   width: 100%;
-  height: 40px;
+  height: 2.5rem;
   min-height: 40px;
   border: 1px solid transparent;
   border-radius: 8px;
-  padding: 0 16px;
+  padding: 0 1rem;
   background: transparent;
   color: var(--viasat-on-dark-text);
   font-family: var(--body-font-family);
   font-size: var(--body-font-size-m);
-  line-height: 20px;
+  line-height: 1.25rem;
 }
 
 .hero-lookup .address-lookup-form input::placeholder {
@@ -134,8 +134,8 @@
 
 /* mobile: 48px square orange button with the arrow only (label stays the accessible name) */
 .hero-lookup .address-lookup-form .address-lookup-action .button {
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   min-height: 48px;
   padding: 0;
   background-color: transparent;
@@ -155,29 +155,29 @@
 .hero-lookup .address-lookup-form .address-lookup-action .button::after {
   content: '';
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   background-color: currentcolor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .hero-lookup .address-lookup-form .address-lookup-message {
   flex-basis: 100%;
-  padding: 4px 16px 0;
+  padding: 0.25rem 1rem 0;
   color: var(--viasat-on-dark-text);
   font-size: var(--body-font-size-s);
 }
 
 /* ---------- CTA buttons (left option; source bm-button lg) ---------- */
 .hero-lookup .hero-lookup-content > .button-wrapper + .button-wrapper {
-  margin-top: -8px;
+  margin-top: -0.5rem;
 }
 
 .hero-lookup .hero-lookup-content a.button:is(.primary, .secondary, .accent) {
   min-height: 56px;
-  padding: 16px 20px;
-  font-size: 18px;
-  line-height: 24px;
+  padding: 1rem 1.25rem;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
 }
 
 /* ---------- left option ---------- */
@@ -189,7 +189,7 @@
 .hero-lookup.left .hero-lookup-media {
   position: relative;
   aspect-ratio: 1;
-  margin: 0 -20px 32px;
+  margin: 0 -1.25rem 2rem;
 }
 
 .hero-lookup.left .hero-lookup-media picture::after {
@@ -200,7 +200,7 @@
 }
 
 .hero-lookup.left .hero-lookup-content > h1 {
-  font-size: clamp(28px, 2vw + 18.4px, 40px);
+  font-size: clamp(1.75rem, 2vw + 1.15rem, 2.5rem);
 }
 
 .hero-lookup.left .hero-lookup-content > .button-wrapper {
@@ -223,22 +223,22 @@
   /* source data-desktop-height="full": 15:8 up to 1440px, capped at 768px on wider viewports */
   .hero-lookup {
     min-height: min(calc(100cqi * 768 / 1440), 768px);
-    padding: 0 32px 32px;
+    padding: 0 2rem 2rem;
   }
 
   .hero-lookup .hero-lookup-content > .address-lookup-form {
-    gap: 32px;
+    gap: 2rem;
     width: auto;
   }
 
   .hero-lookup .address-lookup-form .address-lookup-fields {
     flex: none;
-    width: 256px;
+    width: 16rem;
   }
 
   .hero-lookup .address-lookup-form .address-lookup-action .button {
     width: auto;
-    padding: 8px 16px;
+    padding: 0.5rem 1rem;
     font-size: var(--viasat-button-font-size);
   }
 
@@ -246,7 +246,7 @@
   .hero-lookup.left {
     justify-content: center;
     min-height: min(calc(100cqi * 768 / 1440), 768px);
-    padding: 32px;
+    padding: 2rem;
   }
 
   .hero-lookup.left .hero-lookup-media {
@@ -276,8 +276,8 @@
 
 /* "Play video" (source bm-button neutral filled): dark ink + inset border on mobile light bg */
 .hero-lookup .hero-lookup-content a.button.video-link {
-  gap: 8px;
-  padding: 16px 20px;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
   border: 0;
   box-shadow: inset 0 0 0 1px var(--viasat-ink-heading);
   background-color: var(--viasat-white);

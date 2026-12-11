@@ -31,22 +31,22 @@
 }
 
 .table-comparison table {
-  width: calc(100% + 32px);
-  margin: 0 -16px;
+  width: calc(100% + 2rem);
+  margin: 0 -1rem;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 16px 0;
 }
 
 .table-comparison :is(th, td) {
-  padding: 16px;
+  padding: 1rem;
   border: 0;
   background-color: var(--table-comparison-shade);
   color: inherit;
   font-family: var(--body-font-family);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 400;
-  line-height: 24px;
+  line-height: 1.5rem;
   text-align: center;
   text-wrap: balance;
   vertical-align: middle;
@@ -64,19 +64,19 @@
 
 /* column panel: 16px column padding on top of the 16px row padding, 24px at the bottom */
 .table-comparison thead :is(th, td) {
-  padding-top: 32px;
+  padding-top: 2rem;
   border-radius: 16px 16px 0 0;
   vertical-align: top;
 }
 
 .table-comparison tbody tr:last-child > * {
-  padding-bottom: 40px;
+  padding-bottom: 2.5rem;
   border-radius: 0 0 16px 16px;
 }
 
 /* row dividers (1px, inset by the column padding) from the second body row on */
 .table-comparison tbody tr + tr > * {
-  padding-top: 17px;
+  padding-top: 1.0625rem;
   background-image: linear-gradient(var(--table-comparison-divider), var(--table-comparison-divider));
   background-position: center top;
   background-repeat: no-repeat;
@@ -94,92 +94,92 @@
 
 /* header: title, eyebrow, plan name, tagline (bm-box gap 8px) */
 .table-comparison thead :is(th, td) > * + * {
-  margin-top: 8px;
+  margin-top: 0.5rem;
 }
 
 .table-comparison thead p {
   color: var(--viasat-text-secondary);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 1.25rem;
 }
 
 .table-comparison thead p:has(> strong),
 .table-comparison .table-comparison-title p {
   color: inherit;
   font-family: var(--heading-font-family);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
-  line-height: 28px;
+  line-height: 1.75rem;
 }
 
 /* provider header: name + price line (heading-xs) */
 .table-comparison thead p:first-child:has(> strong) ~ p:not(:has(strong)) {
   font-family: var(--heading-font-family);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 1.25rem;
 }
 
 .table-comparison thead h2 {
-  font-size: 28px;
-  line-height: 36px;
+  font-size: 1.75rem;
+  line-height: 2.25rem;
 }
 
 .table-comparison thead h3 {
-  font-size: 24px;
-  line-height: 32px;
+  font-size: 1.5rem;
+  line-height: 2rem;
 }
 
 /* feature labels: plain text = label-lg, bold = heading-sm (+ sublabel) */
 .table-comparison tbody th p {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
-  line-height: 28px;
+  line-height: 1.75rem;
 }
 
 .table-comparison tbody th p:has(strong) {
   font-family: var(--heading-font-family);
   font-weight: 700;
-  line-height: 24px;
+  line-height: 1.5rem;
 }
 
 .table-comparison tbody th p:has(strong) ~ p,
 .table-comparison td p + p:not(:has(strong)) {
   color: var(--viasat-text-secondary);
   font-family: var(--body-font-family);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 1.25rem;
 }
 
 .table-comparison tbody th strong:has(.icon) {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .table-comparison tbody th .icon {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 /* values: bold = heading-sm, price = heading-md, sublines = label-sm */
 .table-comparison td p:has(> strong) {
   font-family: var(--heading-font-family);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
-  line-height: 24px;
+  line-height: 1.5rem;
 }
 
 .table-comparison td p:not(:has(strong)) + p:not(:has(strong)) {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 .table-comparison .table-comparison-price p:has(> strong) {
-  font-size: 20px;
-  line-height: 28px;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
 }
 
 .table-comparison .table-comparison-price p + p:not(:has(strong)) {
@@ -188,14 +188,14 @@
 
 .table-comparison td p.table-comparison-offer {
   color: var(--viasat-warm-600);
-  font-size: 16px;
-  line-height: 20px;
+  font-size: 1rem;
+  line-height: 1.25rem;
 }
 
 .table-comparison .table-comparison-dash p {
   color: var(--viasat-text-secondary);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 
 /* value icons: plain check (md) by default */
@@ -203,8 +203,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   margin-inline: auto;
 }
 
@@ -215,8 +215,8 @@
 
 /* charts that mark missing features with :check-none: use filled circles (xl, 28px) */
 .table-comparison:has(.icon-check-none) td .icon:is(.icon-check, .icon-check-none) {
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: 50%;
   background-color: var(--viasat-gray-600);
 }
@@ -235,8 +235,8 @@
 
 .table-comparison:has(.icon-check-none) td .icon-check::after {
   content: '';
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   background-color: var(--viasat-gray-100);
   mask: url('../../icons/check.svg') center / 20px 20px no-repeat;
 }
@@ -277,7 +277,7 @@ main .table-comparison .table-comparison-cta-row a.button:any-link {
 .table-comparison.table-comparison-cards tbody tr > *,
 .table-comparison.table-comparison-cards :is(th, td) {
   display: none;
-  padding: 16px;
+  padding: 1rem;
   border-radius: 0;
   background-color: var(--table-comparison-card-bg);
   background-image: none;
@@ -290,15 +290,15 @@ main .table-comparison .table-comparison-cta-row a.button:any-link {
 
 .table-comparison.table-comparison-cards .table-comparison-title {
   order: -2;
-  padding: 32px 0 40px;
+  padding: 2rem 0 2.5rem;
   background-color: transparent;
 }
 
 .table-comparison.table-comparison-cards .table-comparison-switcher {
   display: flex;
   order: -1;
-  margin-bottom: 16px;
-  padding: 8px;
+  margin-bottom: 1rem;
+  padding: 0.5rem;
   border-radius: 16px;
   background-color: var(--viasat-gray-100);
 }
@@ -308,15 +308,15 @@ main .table-comparison .table-comparison-cta-row a.button:any-link {
   min-width: 0;
   min-height: 48px;
   margin: 0;
-  padding: 0 12px;
+  padding: 0 0.75rem;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--viasat-ink-heading);
   font-family: var(--heading-font-family);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 1.25rem;
   cursor: pointer;
 }
 
@@ -334,18 +334,18 @@ main .table-comparison .table-comparison-cta-row a.button:any-link {
 }
 
 .table-comparison.table-comparison-cards thead .table-comparison-active {
-  padding-top: 32px;
+  padding-top: 2rem;
   border-radius: 16px 16px 0 0;
 }
 
 .table-comparison.table-comparison-cards tbody tr:last-child > .table-comparison-active {
-  padding-bottom: 40px;
+  padding-bottom: 2.5rem;
   border-radius: 0 0 16px 16px;
 }
 
 /* stacked feature label: inset divider above, sits directly on its value */
 .table-comparison.table-comparison-cards tbody tr > th.table-comparison-label {
-  padding-top: 17px;
+  padding-top: 1.0625rem;
   padding-bottom: 0;
   border-radius: 0;
   background-image: linear-gradient(var(--table-comparison-divider), var(--table-comparison-divider));
@@ -357,9 +357,9 @@ main .table-comparison .table-comparison-cta-row a.button:any-link {
 .table-comparison.table-comparison-cards tbody th p:first-child {
   color: var(--viasat-text-secondary);
   font-family: var(--heading-font-family);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 1.25rem;
 }
 
 .table-comparison.table-comparison-cards tbody th strong:has(.icon) {

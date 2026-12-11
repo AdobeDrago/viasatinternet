@@ -4,7 +4,7 @@
 
 /* stylelint-disable-next-line no-descending-specificity */
 .accordion details + details {
-  margin-top: 24px;
+  margin-top: 1.5rem;
 }
 
 .accordion details p {
@@ -13,8 +13,8 @@
 
 .accordion details summary {
   position: relative;
-  padding: 0 16px;
-  padding-right: 46px;
+  padding: 0 1rem;
+  padding-right: 2.875rem;
   cursor: pointer;
   list-style: none;
   overflow: auto;
@@ -38,10 +38,10 @@
   content: '';
   position: absolute;
   top: 50%;
-  right: 18px;
+  right: 1.125rem;
   transform: translateY(-50%) rotate(135deg);
-  width: 6px;
-  height: 6px;
+  width: 0.375rem;
+  height: 0.375rem;
   border: 2px solid;
   border-width: 2px 2px 0 0;
   transition: transform 0.2s;
@@ -52,7 +52,7 @@
 }
 
 .accordion details .accordion-item-body {
-  padding: 0 16px;
+  padding: 0 1rem;
 }
 
 .accordion details[open] .accordion-item-body {

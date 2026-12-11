@@ -105,7 +105,7 @@
   position: relative;
   padding-left: calc(1em + 1ch);
   font-size: var(--body-font-size-s);
-  line-height: 44px;
+  line-height: 2.75rem;
   cursor: pointer;
 }
 

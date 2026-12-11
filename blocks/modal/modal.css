@@ -9,7 +9,7 @@ body.modal-open {
 .modal dialog {
   overscroll-behavior: none;
   overflow-y: hidden;
-  width: calc(100vw - 48px);
+  width: calc(100vw - 3rem);
   max-width: 900px;
   max-height: calc(100dvh - (2 * var(--header-height)));
   padding: 0;
@@ -22,19 +22,19 @@ body.modal-open {
   overscroll-behavior: none;
   width: 100%;
   max-height: calc(100dvh - (2 * var(--header-height)) - 48px);
-  padding: 24px;
+  padding: 1.5rem;
   padding-top: 0;
-  margin-top: 44px;
+  margin-top: 2.75rem;
 }
 
 @media (width >= 900px) {
   .modal dialog {
-    width: calc(100vw - 64px);
+    width: calc(100vw - 4rem);
   }
   
   .modal dialog .modal-content {
     max-height: calc(100dvh - (2 * var(--header-height)) - 64px);
-    padding: 32px;
+    padding: 2rem;
     padding-top: 0;
   }
 }
@@ -43,8 +43,8 @@ body.modal-open {
   position: absolute;
   top: 0;
   right: 0;
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   margin: 0;
   border: none;
   border-radius: 0;
@@ -56,8 +56,8 @@ body.modal-open {
 
 .modal .close-button .icon.icon-close {
   content: '';
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .modal .close-button .icon.icon-close::before,
@@ -69,7 +69,7 @@ body.modal-open {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) rotate(45deg);
-  width: 24px;
+  width: 1.5rem;
   height: 2px;
   border-radius: 2px;
   background-color: currentcolor;

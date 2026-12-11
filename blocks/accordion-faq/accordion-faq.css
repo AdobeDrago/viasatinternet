@@ -14,7 +14,7 @@
   --accordion-faq-chevron-size: 24px;
   --accordion-faq-panel-bottom: 32px;
 
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 /* topic fragments on the FAQ page */
@@ -24,7 +24,7 @@
   --accordion-faq-chevron-size: 20px;
   --accordion-faq-panel-bottom: 20px;
 
-  margin-top: 48px;
+  margin-top: 3rem;
 }
 
 .section.dark .accordion-faq {
@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0.5rem;
   box-sizing: border-box;
   min-height: var(--accordion-faq-row-height);
   padding: var(--accordion-faq-row-padding) 0;
@@ -63,7 +63,7 @@
   font-family: var(--body-font-family);
   font-size: var(--heading-font-size-s);
   font-weight: 600;
-  line-height: 28px;
+  line-height: 1.75rem;
 }
 
 /* inline rows: EDS wraps the question text in a <p> */
@@ -101,16 +101,16 @@
   color: var(--text-color);
   font-family: var(--body-font-family);
   font-size: var(--body-font-size-m);
-  line-height: 24px;
+  line-height: 1.5rem;
 }
 
 .accordion-faq .accordion-faq-item-body p {
-  margin: 0 0 16px;
+  margin: 0 0 1rem;
 }
 
 .accordion-faq .accordion-faq-item-body :is(ul, ol) {
-  margin: 16px 0;
-  padding-left: 40px;
+  margin: 1rem 0;
+  padding-left: 2.5rem;
 }
 
 .accordion-faq .accordion-faq-item-body li + li {

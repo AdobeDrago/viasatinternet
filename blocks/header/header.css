@@ -13,11 +13,11 @@ header nav {
     'hamburger brand tools' var(--nav-height)
     'sections sections sections' 1fr / auto 1fr auto;
   align-items: center;
-  gap: 0 24px;
+  gap: 0 1.5rem;
   margin: auto;
   max-width: 1248px;
   height: var(--nav-height);
-  padding: 0 24px;
+  padding: 0 1.5rem;
   font-family: var(--body-font-family);
 }
 
@@ -38,9 +38,9 @@ header nav[aria-expanded='true'] {
   header nav {
     display: flex;
     justify-content: space-between;
-    gap: 0 32px;
+    gap: 0 2rem;
     max-width: 1264px;
-    padding: 0 32px;
+    padding: 0 2rem;
   }
 }
 
@@ -56,13 +56,13 @@ header nav a:any-link {
 /* hamburger */
 header nav .nav-hamburger {
   grid-area: hamburger;
-  height: 22px;
+  height: 1.375rem;
   display: flex;
   align-items: center;
 }
 
 header nav .nav-hamburger button {
-  height: 22px;
+  height: 1.375rem;
   margin: 0;
   border: 0;
   border-radius: 0;
@@ -80,7 +80,7 @@ header nav .nav-hamburger-icon::after {
   box-sizing: border-box;
   display: block;
   position: relative;
-  width: 20px;
+  width: 1.25rem;
 }
 
 header nav .nav-hamburger-icon::before,
@@ -99,31 +99,31 @@ header nav[aria-expanded='false'] .nav-hamburger-icon::after {
 }
 
 header nav[aria-expanded='false'] .nav-hamburger-icon::before {
-  top: -6px;
+  top: -0.375rem;
 }
 
 header nav[aria-expanded='false'] .nav-hamburger-icon::after {
-  top: 6px;
+  top: 0.375rem;
 }
 
 header nav[aria-expanded='true'] .nav-hamburger-icon {
-  height: 22px;
+  height: 1.375rem;
 }
 
 header nav[aria-expanded='true'] .nav-hamburger-icon::before,
 header nav[aria-expanded='true'] .nav-hamburger-icon::after {
-  top: 3px;
+  top: 0.1875rem;
   left: 1px;
   transform: rotate(45deg);
   transform-origin: 2px 1px;
-  width: 24px;
+  width: 1.5rem;
   height: 2px;
   border-radius: 2px;
 }
 
 header nav[aria-expanded='true'] .nav-hamburger-icon::after {
   top: unset;
-  bottom: 3px;
+  bottom: 0.1875rem;
   transform: rotate(-45deg);
 }
 
@@ -137,14 +137,14 @@ header nav[aria-expanded='true'] .nav-hamburger-icon::after {
 /* brand */
 header .nav-brand {
   grid-area: brand;
-  flex-basis: 128px;
+  flex-basis: 8rem;
   font-size: var(--heading-font-size-s);
   font-weight: 700;
   line-height: 1;
 }
 
 header nav .nav-brand img {
-  width: 128px;
+  width: 8rem;
   height: auto;
 }
 
@@ -176,7 +176,7 @@ header nav .nav-sections .nav-drop > button {
   all: unset;
   display: inline-block;
   position: relative;
-  padding-right: 16px;
+  padding-right: 1rem;
   cursor: pointer;
 }
 
@@ -186,8 +186,8 @@ header nav .nav-sections .nav-drop > button::after {
   top: 0.5em;
   right: 2px;
   transform: rotate(135deg);
-  width: 6px;
-  height: 6px;
+  width: 0.375rem;
+  height: 0.375rem;
   border: 2px solid currentcolor;
   border-radius: 0 1px 0 0;
   border-width: 2px 2px 0 0;
@@ -225,7 +225,7 @@ header nav .nav-sections .nav-drop > button[aria-expanded='false'] + ul {
 
   header nav .nav-sections ul {
     display: flex;
-    gap: 24px;
+    gap: 1.5rem;
     margin: 0;
   }
 
@@ -242,10 +242,10 @@ header nav .nav-sections .nav-drop > button[aria-expanded='false'] + ul {
   header nav .nav-sections .default-content-wrapper > ul > li > button[aria-expanded='true'] + ul {
     display: block;
     position: absolute;
-    left: -24px;
-    width: 200px;
+    left: -1.5rem;
+    width: 12.5rem;
     top: 150%;
-    padding: 16px;
+    padding: 1rem;
     background-color: var(--light-color);
     white-space: initial;
   }
@@ -253,8 +253,8 @@ header nav .nav-sections .nav-drop > button[aria-expanded='false'] + ul {
   header nav .nav-sections .default-content-wrapper > ul > li > ul::before {
     content: '';
     position: absolute;
-    top: -8px;
-    left: 16px;
+    top: -0.5rem;
+    left: 1rem;
     width: 0;
     height: 0;
     border-left: 8px solid transparent;
@@ -263,7 +263,7 @@ header nav .nav-sections .nav-drop > button[aria-expanded='false'] + ul {
   }
 
   header nav .nav-sections .default-content-wrapper > ul > li > ul > li {
-    padding: 8px 0;
+    padding: 0.5rem 0;
   }
 }
 
@@ -312,30 +312,30 @@ header .header-viasatinternet .nav-bar {
 header .header-viasatinternet nav {
   display: grid;
   grid-template: 'brand hamburger' 64px / 1fr auto;
-  gap: 0 16px;
+  gap: 0 1rem;
   max-width: none;
-  height: 64px;
+  height: 4rem;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 1rem;
 }
 
 header .header-viasatinternet .nav-brand {
   justify-self: start;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 400;
 }
 
 /* hamburger: icon swap (no morph), like the source */
 header .header-viasatinternet nav .nav-hamburger {
-  height: 40px;
+  height: 2.5rem;
 }
 
 header .header-viasatinternet nav .nav-hamburger button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 8px;
   background-color: transparent;
   color: var(--viasat-ink);
@@ -347,12 +347,12 @@ header .header-viasatinternet nav .nav-hamburger button:hover {
 }
 
 header .header-viasatinternet nav .nav-hamburger-icon {
-  width: 18px;
+  width: 1.125rem;
 }
 
 header .header-viasatinternet nav[aria-expanded='true'] .nav-hamburger-icon::before,
 header .header-viasatinternet nav[aria-expanded='true'] .nav-hamburger-icon::after {
-  width: 20px;
+  width: 1.25rem;
 }
 
 /* menu content is hidden until the hamburger opens the menu */
@@ -380,17 +380,17 @@ header .header-viasatinternet nav[aria-expanded='true'] {
 }
 
 header .header-viasatinternet nav[aria-expanded='true'] .nav-brand {
-  padding-left: 16px;
+  padding-left: 1rem;
 }
 
 header .header-viasatinternet nav[aria-expanded='true'] .nav-hamburger {
-  padding-right: 16px;
+  padding-right: 1rem;
 }
 
 header .header-viasatinternet nav[aria-expanded='true'] .nav-sections {
   display: block;
   visibility: visible;
-  padding: 52px 24px 0;
+  padding: 3.25rem 1.5rem 0;
 }
 
 header .header-viasatinternet nav[aria-expanded='true'] .nav-sections ul {
@@ -406,7 +406,7 @@ header .header-viasatinternet nav[aria-expanded='true'] .nav-sections li {
 
 header .header-viasatinternet nav[aria-expanded='true'] .nav-tools {
   display: block;
-  padding: 16px 24px 0;
+  padding: 1rem 1.5rem 0;
 }
 
 header .header-viasatinternet nav[aria-expanded='true'] .nav-utility {
@@ -415,17 +415,17 @@ header .header-viasatinternet nav[aria-expanded='true'] .nav-utility {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 24px 0;
+  padding: 1.5rem 0;
 }
 
 header .header-viasatinternet nav .nav-utility .default-content-wrapper > ul {
   display: flex;
   flex-direction: column-reverse;
-  gap: 16px;
+  gap: 1rem;
   margin: 0;
-  padding: 0 24px;
-  font-size: 14px;
-  line-height: 20px;
+  padding: 0 1.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   list-style: none;
 }
 
@@ -436,11 +436,11 @@ header .header-viasatinternet nav .nav-utility .default-content-wrapper > ul:not
 
 header .header-viasatinternet nav .nav-sections a:any-link {
   display: block;
-  padding: 16px 0;
+  padding: 1rem 0;
   font-family: var(--vi-body-font);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 400;
-  line-height: 28px;
+  line-height: 1.75rem;
   color: var(--viasat-text-secondary);
   text-decoration: none;
 }
@@ -449,23 +449,23 @@ header .header-viasatinternet nav .nav-tools a:any-link {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  height: 48px;
-  padding: 8px 20px;
+  height: 3rem;
+  padding: 0.5rem 1.25rem;
   border-radius: 8px;
   background-color: var(--viasat-white);
   font-family: var(--vi-heading-font);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 1.25rem;
   color: var(--viasat-ink-heading);
   text-decoration: none;
 }
 
 header .header-viasatinternet nav .nav-utility a:any-link {
   font-family: var(--vi-body-font);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
-  line-height: 20px;
+  line-height: 1.25rem;
   color: var(--viasat-ink);
   text-decoration: none;
 }
@@ -499,7 +499,7 @@ header.is-scrolled .header-viasatinternet .nav-sticky-bar {
 
 header .header-viasatinternet .nav-sticky-row {
   box-sizing: border-box;
-  padding: 8px 16px;
+  padding: 0.5rem 1rem;
 }
 
 header .header-viasatinternet .nav-sticky-lookup {
@@ -513,21 +513,21 @@ header .header-viasatinternet .nav-sticky-lookup .section > div {
 }
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup {
-  gap: 16px;
+  gap: 1rem;
 }
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-prompt {
   font-family: var(--vi-heading-font);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 1.25rem;
   color: var(--viasat-teal);
   text-align: center;
 }
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-form {
   flex-flow: row wrap;
-  gap: 0 16px;
+  gap: 0 1rem;
   width: 100%;
   max-width: none;
   margin: 0;
@@ -540,21 +540,21 @@ header .header-viasatinternet .nav-sticky-lookup .address-lookup-fields {
 }
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-form input {
-  height: 48px;
-  padding: 12px 20px;
+  height: 3rem;
+  padding: 0.75rem 1.25rem;
   border: 1px solid var(--viasat-gray-600);
   border-radius: 8px;
   background-color: var(--viasat-white);
   font-family: var(--vi-body-font);
-  font-size: 16px;
-  line-height: 20px;
+  font-size: 1rem;
+  line-height: 1.25rem;
   color: var(--viasat-ink);
 }
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-form .address-lookup-action .button {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -567,7 +567,7 @@ header .header-viasatinternet .nav-sticky-lookup .address-lookup-form .address-l
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-form .address-lookup-action .button::before {
   content: '';
   position: absolute;
-  inset: 14px;
+  inset: 0.875rem;
   background-color: currentcolor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
@@ -578,19 +578,19 @@ header .header-viasatinternet .nav-sticky-lookup .address-lookup-form .address-l
 
 header .header-viasatinternet .nav-sticky-lookup .address-lookup-message {
   font-family: var(--vi-body-font);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--viasat-ink);
 }
 
 header .header-viasatinternet .nav-sticky-offers {
-  padding-block: 12px;
+  padding-block: 0.75rem;
   background-color: var(--viasat-teal);
   color: var(--viasat-white);
 }
 
 header .header-viasatinternet .nav-carousel {
   position: relative;
-  padding: 0 32px;
+  padding: 0 2rem;
 }
 
 header .header-viasatinternet .nav-carousel-track {
@@ -614,15 +614,15 @@ header .header-viasatinternet .nav-carousel-slide {
 header .header-viasatinternet .nav-carousel-slide p {
   margin: 0;
   font-family: var(--vi-body-font);
-  font-size: 12px;
-  line-height: 24px;
+  font-size: 0.75rem;
+  line-height: 1.5rem;
 }
 
 header .header-viasatinternet .nav-carousel-slide p:first-child {
   font-family: var(--vi-heading-font);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 1.25rem;
 }
 
 header .header-viasatinternet .nav-carousel-slide strong {
@@ -632,8 +632,8 @@ header .header-viasatinternet .nav-carousel-slide strong {
 header .header-viasatinternet .nav-carousel-arrow {
   position: absolute;
   top: 50%;
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -647,10 +647,10 @@ header .header-viasatinternet .nav-carousel-arrow {
 header .header-viasatinternet .nav-carousel-arrow::before {
   content: '';
   position: absolute;
-  top: 7px;
-  left: 6px;
-  width: 8px;
-  height: 8px;
+  top: 0.4375rem;
+  left: 0.375rem;
+  width: 0.5rem;
+  height: 0.5rem;
   border: solid currentcolor;
   border-width: 2px 2px 0 0;
   transform: rotate(-135deg);
@@ -665,7 +665,7 @@ header .header-viasatinternet .nav-carousel-next {
 }
 
 header .header-viasatinternet .nav-carousel-next::before {
-  left: 4px;
+  left: 0.25rem;
   transform: rotate(45deg);
 }
 
@@ -673,7 +673,7 @@ header .header-viasatinternet .nav-carousel-next::before {
   /* only the utility bar reserves space; the fixed main bar overlays the hero */
   header:has(.header-viasatinternet) {
     position: static;
-    height: 44px;
+    height: 2.75rem;
     min-height: 0;
   }
 
@@ -682,11 +682,11 @@ header .header-viasatinternet .nav-carousel-next::before {
   }
 
   header[data-nav-style='solid']:has(.header-viasatinternet) {
-    height: 136px;
+    height: 8.5rem;
   }
 
   header[data-nav-style='solid']:has(.header-viasatinternet):not(:has(.nav-utility)) {
-    height: 92px;
+    height: 5.75rem;
   }
 
   header .header-viasatinternet .nav-wrapper {
@@ -720,17 +720,17 @@ header .header-viasatinternet .nav-carousel-next::before {
     max-width: 1200px;
     min-height: 0;
     margin: 0 auto;
-    padding: 0 24px;
+    padding: 0 1.5rem;
     overflow: hidden;
   }
 
   header .header-viasatinternet .nav-utility .default-content-wrapper > ul {
     display: flex;
-    gap: 32px;
+    gap: 2rem;
     margin: 0;
-    padding: 12px 0;
-    font-size: 14px;
-    line-height: 20px;
+    padding: 0.75rem 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     list-style: none;
   }
 
@@ -761,11 +761,11 @@ header .header-viasatinternet .nav-carousel-next::before {
   header .header-viasatinternet nav {
     position: relative;
     grid-template: 'brand sections tools' 92px / 1fr auto 1fr;
-    gap: 16px 32px;
+    gap: 1rem 2rem;
     max-width: 1200px;
-    height: 92px;
+    height: 5.75rem;
     margin: 0 auto;
-    padding: 0 24px;
+    padding: 0 1.5rem;
   }
 
   header .header-viasatinternet nav .nav-sections {
@@ -775,8 +775,8 @@ header .header-viasatinternet .nav-carousel-next::before {
   }
 
   header .header-viasatinternet nav .nav-sections ul {
-    gap: 8px;
-    font-size: 16px;
+    gap: 0.5rem;
+    font-size: 1rem;
   }
 
   header .header-viasatinternet nav .nav-tools {
@@ -785,7 +785,7 @@ header .header-viasatinternet .nav-carousel-next::before {
   }
 
   header .header-viasatinternet .nav-sticky-row {
-    padding: 8px var(--vi-gutter);
+    padding: 0.5rem var(--vi-gutter);
   }
 
   header .header-viasatinternet .nav-sticky-lookup {
@@ -793,7 +793,7 @@ header .header-viasatinternet .nav-carousel-next::before {
   }
 
   header .header-viasatinternet .nav-sticky-lookup .address-lookup {
-    gap: 32px;
+    gap: 2rem;
   }
 
   header .header-viasatinternet .nav-sticky-lookup .address-lookup-prompt {
@@ -815,19 +815,19 @@ header .header-viasatinternet .nav-carousel-next::before {
   }
 
   header .header-viasatinternet .nav-sticky-offers {
-    padding: 12px var(--vi-gutter);
+    padding: 0.75rem var(--vi-gutter);
   }
 
   header .header-viasatinternet .nav-carousel {
-    padding: 0 48px;
+    padding: 0 3rem;
   }
 
   /* desktop link styles */
   header .header-viasatinternet .nav-utility a:any-link {
     font-family: var(--vi-body-font);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
-    line-height: 20px;
+    line-height: 1.25rem;
     color: var(--viasat-gray-600);
     text-decoration: none;
   }
@@ -836,19 +836,19 @@ header .header-viasatinternet .nav-carousel-next::before {
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    height: 48px;
-    padding: 12px 24px;
+    height: 3rem;
+    padding: 0.75rem 1.5rem;
     border-radius: 8px;
     font-family: var(--vi-heading-font);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 700;
-    line-height: 20px;
+    line-height: 1.25rem;
     color: currentcolor;
   }
 
   header .header-viasatinternet nav .nav-tools a:any-link {
-    height: 44px;
-    padding: 12px 20px;
+    height: 2.75rem;
+    padding: 0.75rem 1.25rem;
     border-radius: 4px;
   }
 
