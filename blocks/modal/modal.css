@@ -1,4 +1,4 @@
-body.modal-open {
+body:has(.modal dialog[open]) {
   overflow: hidden;
 }
 

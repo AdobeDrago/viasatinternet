@@ -1,13 +1,8 @@
+// drago-allow default-decorate -- not added to pages; code opens it with openModal()
 import { loadFragment } from '../fragment/fragment.js';
 import {
   buildBlock, decorateBlock, loadBlock, loadCSS,
 } from '../../scripts/aem.js';
-
-/*
-  This is not a traditional block, so there is no decorate function.
-  Instead, links to a /modals/ path are automatically transformed into a modal.
-  Other blocks can also use the createModal() and openModal() functions.
-*/
 
 export async function createModal(contentNodes) {
   await loadCSS(`${window.hlx.codeBasePath}/blocks/modal/modal.css`);
@@ -41,10 +36,7 @@ export async function createModal(contentNodes) {
     }
   });
 
-  dialog.addEventListener('close', () => {
-    document.body.classList.remove('modal-open');
-    block.remove();
-  });
+  dialog.addEventListener('close', () => block.remove());
 
   block.innerHTML = '';
   block.append(dialog);
@@ -55,7 +47,6 @@ export async function createModal(contentNodes) {
       dialog.showModal();
       // reset scroll position
       setTimeout(() => { dialogContent.scrollTop = 0; }, 0);
-      document.body.classList.add('modal-open');
     },
   };
 }
