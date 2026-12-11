@@ -357,6 +357,12 @@ body.viasatinternet {
   padding-bottom: 24px;
 }
 
+/* section style "tight-top" (Section Metadata): 48px above the section instead of 80px on desktop,
+   where the source keeps less room, e.g. EasyCare "Need help?" right after a photo */
+:where(body.viasatinternet) main > .section.tight-top {
+  padding-top: 3rem;
+}
+
 :where(body.viasatinternet) main > .section.cream {
   background-color: var(--viasat-surface-cream);
 }

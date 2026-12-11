@@ -48,7 +48,9 @@
   margin: 0;
 }
 
-.cards-icon .cards-icon-icon {
+/* icon paragraph: no line box around the icon. Scoped like `.cards-icon-card-body > p` below
+   (line-height 24px) and one class more specific, so that rule can't add 7px under the icon */
+.cards-icon .cards-icon-card-body > .cards-icon-icon {
   line-height: 0;
 }
 
