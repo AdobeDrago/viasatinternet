@@ -2,7 +2,7 @@
  * Hero Lookup (viasatinternet.com page hero, source data-block-name="hero" with an h1).
  * Values measured from source computed styles at 375 and 1440 (home, easycare).
  * Default: full-bleed photo, content centered at the bottom, glass address form.
- * `left`: content column on the left (photo stacked on top below 900px).
+ * `left`: content column on the left on desktop; full-bleed photo with centered content on mobile.
  */
 
 .hero-lookup-container .hero-lookup-wrapper {
@@ -169,10 +169,6 @@
 }
 
 /* ---------- CTA buttons (left option; source bm-button lg) ---------- */
-.hero-lookup .hero-lookup-content > .button-wrapper + .button-wrapper {
-  margin-top: -0.5rem;
-}
-
 .hero-lookup .hero-lookup-content a.button:is(.primary, .secondary, .accent) {
   min-height: 56px;
   padding: 1rem 1.25rem;
@@ -182,14 +178,9 @@
 
 /* ---------- left option ---------- */
 .hero-lookup.left {
-  justify-content: flex-start;
-  min-height: auto;
-}
-
-.hero-lookup.left .hero-lookup-media {
-  position: relative;
-  aspect-ratio: 1;
-  margin: 0 -1.25rem 2rem;
+  justify-content: center;
+  min-height: 400px;
+  padding: 2rem 1.25rem;
 }
 
 .hero-lookup.left .hero-lookup-media picture::after {
@@ -200,22 +191,30 @@
 }
 
 .hero-lookup.left .hero-lookup-content > h1 {
-  font-size: clamp(1.75rem, 2vw + 1.15rem, 2.5rem);
-}
-
-.hero-lookup.left .hero-lookup-content > .button-wrapper {
-  align-self: stretch;
-}
-
-.hero-lookup.left .hero-lookup-content a.button:is(.primary, .secondary, .accent) {
-  width: 100%;
-  justify-content: space-between;
-  text-align: start;
+  font-size: clamp(32px, 2vw + 18.4px, 40px);
 }
 
 @media (width >= 600px) {
-  .hero-lookup.left .hero-lookup-media {
-    aspect-ratio: 11 / 8;
+  .hero-lookup.left {
+    padding: 32px;
+  }
+
+  .hero-lookup.left .hero-lookup-content {
+    align-items: flex-start;
+    text-align: start;
+  }
+
+  .hero-lookup.left .hero-lookup-content > * {
+    max-width: calc(50% - 8px);
+  }
+
+  .hero-lookup.left .hero-lookup-content > h1 {
+    max-width: 440px;
+    font-size: 42px;
+  }
+
+  .hero-lookup.left .hero-lookup-content > .button-wrapper {
+    align-self: flex-start;
   }
 }
 
@@ -249,28 +248,14 @@
     padding: 2rem;
   }
 
-  .hero-lookup.left .hero-lookup-media {
-    position: static;
-    aspect-ratio: auto;
-    margin: 0;
-  }
-
-  .hero-lookup.left .hero-lookup-content {
-    align-items: flex-start;
-    text-align: start;
-  }
-
-  .hero-lookup.left .hero-lookup-content > * {
+  .hero-lookup.left .hero-lookup-content > h1 {
     max-width: calc(50% - 8px);
+    font-size: 48px;
   }
 
-  .hero-lookup.left .hero-lookup-content > .button-wrapper {
-    align-self: flex-start;
-  }
-
-  .hero-lookup.left .hero-lookup-content a.button:is(.primary, .secondary, .accent) {
-    width: auto;
-    justify-content: center;
+  .hero-lookup.left .hero-lookup-content > p:not(.button-wrapper, .hero-lookup-disclaimer) {
+    max-width: 400px;
+    text-wrap: balance;
   }
 }
 
@@ -291,8 +276,11 @@
   color: var(--viasat-ink-heading);
 }
 
-.hero-lookup.left .hero-lookup-content a.button.video-link {
-  justify-content: flex-start;
+.hero-lookup.left .hero-lookup-content a.button.video-link,
+.hero-lookup.left .hero-lookup-content a.button.video-link:hover,
+.hero-lookup.left .hero-lookup-content a.button.video-link:focus-visible {
+  justify-content: center;
+  box-shadow: none;
 }
 
 @media (width >= 900px) {
