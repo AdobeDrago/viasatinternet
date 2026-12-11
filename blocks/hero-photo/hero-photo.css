@@ -1,5 +1,6 @@
 /* full-bleed: the section is the only frame around the photo */
 .hero-photo-container .hero-photo-wrapper {
+  container-type: inline-size;
   max-width: unset;
   padding: 0;
 }
@@ -88,10 +89,16 @@
   max-width: none;
 }
 
-@media (width >= 900px) {
-  /* source data-desktop-height="thin": 600px; content box 416px centered */
+/* source data-desktop-height="thin": 12:5 (600/1440) from 768px up, capped at 600px (37.5rem) */
+@media (width >= 768px) {
   .hero-photo {
-    min-height: 600px;
+    min-height: min(calc(100cqi * 5 / 12), 37.5rem);
+  }
+}
+
+@media (width >= 900px) {
+  /* desktop padding; content box 416px centered */
+  .hero-photo {
     padding: 2rem;
   }
 
