@@ -3,7 +3,7 @@ body.modal-open {
 }
 
 .modal dialog::backdrop {
-  background-color: rgb(19 19 19 / 75%);
+  background-color: color-mix(in srgb, var(--viasat-ink) 75%, transparent);
 }
 
 .modal dialog {

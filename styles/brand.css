@@ -19,11 +19,17 @@ body.viasatinternet {
   --viasat-white: #fff;
   --viasat-gray-100: #f2f5f8; /* light surface-00 */
   --viasat-gray-200: #dfe7ec;
+  --viasat-gray-300: #d1dae0;
   --viasat-gray-600: #8697a5;
   --viasat-gray-900: #32424e;
   --viasat-gray-1000: #202e39;
+  --viasat-neutral-lighter: #dadada;
+  --viasat-neutral-light: #d1d1d1;
+  --viasat-neutral: #949494;
   --viasat-teal: #00768f; /* inline link on light surfaces */
   --viasat-teal-light: #43bfd6; /* inline link on dark surfaces */
+  --viasat-teal-dark: #00414d;
+  --viasat-green: #24a148;
   --viasat-warm-100: #fff6e1; /* cream surface */
   --viasat-warm-400: #ffb029;
   --viasat-warm-500: #fe9110;
@@ -51,6 +57,7 @@ body.viasatinternet {
   --viasat-hero-orange-fade: linear-gradient(134.42deg, rgb(235 98 0 / 60%) 3.95%, rgb(235 98 0 / 0%) 36.87%);
   --viasat-hero-dark-fade: linear-gradient(119.31deg, rgb(0 0 0 / 20%) 27.71%, transparent 57.57%);
   --viasat-media-scrim: linear-gradient(180deg, transparent 12.32%, rgb(0 0 0 / 40%) 74.19%);
+  --viasat-featured-gradient: linear-gradient(144.74deg, #e57200 -13.52%, #fdcd00 15.04%, #fda500 48.42%, #fdcd00 75.17%, #e57200 107.73%);
 
   /* standard EDS tokens, overridden for Viasat pages only */
   --background-color: #fff;

@@ -5,7 +5,7 @@
   gap: 32px;
   padding: 32px;
   border-radius: 16px;
-  background-color: var(--viasat-surface-light, #fff);
+  background-color: var(--viasat-surface-light);
   color: var(--text-color);
   text-align: start;
 }

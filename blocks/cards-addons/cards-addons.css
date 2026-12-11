@@ -16,7 +16,7 @@
   overflow: hidden;
   border-radius: 16px;
   background-color: var(--viasat-surface-light);
-  box-shadow: 0 6px 16px 2px rgb(0 0 0 / 12%);
+  box-shadow: 0 6px 16px 2px color-mix(in srgb, var(--viasat-ink) 12%, transparent);
   color: var(--viasat-ink);
   text-align: left;
 }
@@ -91,7 +91,7 @@
 /* source tag icon is a solid green (#24a148) tag; the <img> cannot take currentColor and
    /icons/tag.svg is the outline glyph, so mask the span with the filled tag shape */
 .cards-addons .cards-addons-offer .icon-tag {
-  background-color: #24a148;
+  background-color: var(--viasat-green);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath fill-rule='evenodd' d='M856-390 570-104q-12 12-27 18t-30 6q-15 0-30-6t-27-18L103-457q-11-11-17-25.5T80-513v-287q0-33 23.5-56.5T160-880h287q16 0 31 6.5t26 17.5l352 353q12 12 17.5 27t5.5 30q0 15-5.5 29.5T856-390ZM260-640q25 0 42.5-17.5T320-700q0-25-17.5-42.5T260-760q-25 0-42.5 17.5T200-700q0 25 17.5 42.5T260-640Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 

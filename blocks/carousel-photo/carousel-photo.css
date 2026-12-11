@@ -63,7 +63,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, var(--viasat-gray-1000) 20.66%, rgb(32 46 57 / 0%) 50%);
+  background: linear-gradient(0deg, var(--viasat-gray-1000) 20.66%, transparent 50%);
 }
 
 .carousel-photo .carousel-photo-slide-image picture,

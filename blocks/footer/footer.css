@@ -23,20 +23,14 @@ footer .footer p {
 
 /* mobile: link columns are accordions, bottom bar stacks (legal, badge, copyright) */
 footer:has(.footer-viasatinternet) {
-  background-color: rgb(20 29 36);
+  background-color: var(--viasat-ink);
 }
 
 footer .footer.footer-viasatinternet {
-  --vi-footer-bg: rgb(20 29 36);
-  --vi-footer-border: rgb(50 66 78);
-  --vi-footer-muted: rgb(134 151 165);
-  --vi-footer-link: rgb(223 231 236);
-  --vi-footer-link-mobile: rgb(195 205 213);
-  --vi-footer-white: rgb(255 255 255);
   --vi-footer-font: 'Source Sans Pro', var(--body-font-family);
 
-  background-color: var(--vi-footer-bg);
-  color: var(--vi-footer-link);
+  background-color: var(--viasat-ink);
+  color: var(--viasat-gray-200);
   font-family: var(--vi-footer-font);
   font-size: 18px;
   line-height: 28px;
@@ -49,7 +43,7 @@ footer .footer.footer-viasatinternet > div {
 }
 
 footer .footer-viasatinternet .footer-main {
-  border-top: 1px solid var(--vi-footer-border);
+  border-top: 1px solid var(--viasat-gray-900);
 }
 
 footer .footer-viasatinternet .footer-inner {
@@ -122,7 +116,7 @@ footer .footer-viasatinternet .footer-col-toggle {
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--vi-footer-muted);
+  color: var(--viasat-gray-600);
   font-family: var(--vi-footer-font);
   font-size: 20px;
   font-weight: 600;
@@ -152,8 +146,8 @@ footer .footer-viasatinternet .footer-col-chevron::before {
   left: 7px;
   width: 5px;
   height: 5px;
-  border-right: 1.5px solid var(--vi-footer-white);
-  border-bottom: 1.5px solid var(--vi-footer-white);
+  border-right: 1.5px solid var(--viasat-white);
+  border-bottom: 1.5px solid var(--viasat-white);
   transform: rotate(45deg);
 }
 
@@ -162,7 +156,7 @@ footer .footer-viasatinternet .footer-col-toggle[aria-expanded='true'] .footer-c
 }
 
 footer .footer-viasatinternet .footer-col + .footer-col .footer-col-toggle {
-  border-top: 1px solid var(--vi-footer-border);
+  border-top: 1px solid var(--viasat-gray-900);
 }
 
 footer .footer-viasatinternet .footer-col-panel {
@@ -185,7 +179,7 @@ footer .footer-viasatinternet .footer-col-panel > ul {
 footer .footer-viasatinternet a:any-link {
   display: inline-flex;
   flex-direction: column;
-  color: var(--vi-footer-link-mobile);
+  color: var(--viasat-on-dark-text-secondary);
   font-weight: 400;
   text-decoration: none;
 }
@@ -208,7 +202,7 @@ footer .footer-viasatinternet a:hover {
 }
 
 footer .footer-viasatinternet .footer-col-links a:hover {
-  color: var(--vi-footer-link-mobile);
+  color: var(--viasat-on-dark-text-secondary);
 }
 
 /* bottom bar */
@@ -226,8 +220,8 @@ footer .footer.footer-viasatinternet .footer-copyright {
   order: 2;
   margin: 0;
   padding: 34px 0 18px;
-  border-top: 1px solid var(--vi-footer-border);
-  color: var(--vi-footer-muted);
+  border-top: 1px solid var(--viasat-gray-900);
+  color: var(--viasat-gray-600);
 }
 
 footer .footer-viasatinternet .footer-bottom-end {
@@ -242,7 +236,7 @@ footer .footer-viasatinternet .footer-legal {
 
 footer .footer-viasatinternet .footer-legal a:any-link,
 footer .footer-viasatinternet .footer-legal a:hover {
-  color: var(--vi-footer-muted);
+  color: var(--viasat-gray-600);
 }
 
 footer .footer-viasatinternet .footer-legal a[href='#']:hover {
@@ -311,7 +305,7 @@ footer .footer-viasatinternet .footer-badge img {
 
   footer .footer-viasatinternet a:any-link,
   footer .footer-viasatinternet .footer-col-links a:hover {
-    color: var(--vi-footer-link);
+    color: var(--viasat-gray-200);
   }
 
   footer .footer-viasatinternet .footer-bar .footer-inner {

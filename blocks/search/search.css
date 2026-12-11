@@ -35,7 +35,7 @@
 }
 
 .search ul.search-results > li {
-  border: 1px solid #dadada;
+  border: 1px solid var(--viasat-neutral-lighter);
 }
 
 .search ul.search-results > li > a {

@@ -30,7 +30,7 @@
 }
 
 .carousel-cards .carousel-cards-slides:focus-visible {
-  outline: 2px solid var(--viasat-focus, #0095e0);
+  outline: 2px solid var(--viasat-focus);
   outline-offset: 2px;
 }
 
@@ -48,7 +48,7 @@
   border-radius: 16px;
   overflow: hidden;
   text-align: center;
-  background-color: var(--viasat-gray-100, #f2f5f8);
+  background-color: var(--viasat-gray-100);
 }
 
 /* body: title + text stacked with a 16px gap */
@@ -64,14 +64,14 @@
 }
 
 .carousel-cards .carousel-cards-slide-content :is(h2, h3, h4) {
-  color: var(--viasat-ink, #141d24);
+  color: var(--viasat-ink);
   font-size: var(--heading-font-size-m, 20px);
   font-weight: 700;
   line-height: var(--heading-line-height-m, 28px);
 }
 
 .carousel-cards .carousel-cards-slide-content p {
-  color: var(--viasat-ink, #141d24);
+  color: var(--viasat-ink);
   font-size: var(--body-font-size-m, 16px);
   line-height: 24px;
 }
@@ -117,17 +117,17 @@
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background-color: var(--viasat-gray-900, #32424e);
-  color: var(--viasat-white, #fff);
+  background-color: var(--viasat-gray-900);
+  color: var(--viasat-white);
   cursor: pointer;
 }
 
 .carousel-cards .carousel-cards-navigation-buttons button:hover {
-  background-color: var(--viasat-gray-1000, #202e39);
+  background-color: var(--viasat-gray-1000);
 }
 
 .carousel-cards .carousel-cards-navigation-buttons button:focus-visible {
-  outline: 2px solid var(--viasat-focus, #0095e0);
+  outline: 2px solid var(--viasat-focus);
   outline-offset: 2px;
 }
 
