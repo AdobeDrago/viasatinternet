@@ -134,6 +134,15 @@ body.viasatinternet {
   margin-top: 32px;
 }
 
+/*
+ * an h3 introducing a large icon panel is the source's heading-lg ("Here's what you can do
+ * with satellite internet!"): 24/32 at every width, where h3 grows to 28/36 from 900px
+ */
+:where(body.viasatinternet) main .default-content-wrapper:has(+ div > .cards-icon.large) > h3:last-child {
+  font-size: 24px;
+  line-height: 32px;
+}
+
 :where(body.viasatinternet) main :is(ul, ol) {
   padding-left: 40px;
 }

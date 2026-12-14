@@ -59,6 +59,9 @@ body.viasatinternet {
   --viasat-media-scrim: linear-gradient(180deg, transparent 12.32%, rgb(0 0 0 / 40%) 74.19%);
   --viasat-featured-gradient: linear-gradient(144.74deg, #e57200 -13.52%, #fdcd00 15.04%, #fda500 48.42%, #fdcd00 75.17%, #e57200 107.73%);
 
+  /* shadows (source bm-box shadow="sm") */
+  --viasat-shadow-sm: 0 1px 4px rgb(0 0 0 / 12%);
+
   /* standard EDS tokens, overridden for Viasat pages only */
   --background-color: #fff;
   --light-color: var(--viasat-gray-100);

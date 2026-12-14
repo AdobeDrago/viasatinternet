@@ -18,13 +18,20 @@ Looks are derived from the content (no option needed):
 Option `centered` ("Cards Icon (centered)"): centered cards with a 48px icon and bold short text
 (CAF II). Until the importer emits it, 4 or 8 icon tiles in a `centered` section use this look.
 
+Option `large` ("Cards Icon (large)"): centered tiles with a 64px icon and a short bold label
+(18px) in one white panel with a light shadow; 3 per row from 720px, 2 per row on mobile.
+Each tile is an icon paragraph and a label paragraph, no h3 (satellite-internet "Here's what you
+can do with satellite internet!", 6 tiles). An h3 right above the block renders at 24px, the
+source's subheading size. Use it on its own, not together with `centered`.
+
 ## Universal Editor fields
 
 N/A (Document Authoring project)
 
 ## Usage
 
-"Need help?" tiles on easycare; add-ons (8 tiles), cyberprotect (9 tiles).
+"Need help?" tiles on easycare; add-ons (8 tiles), cyberprotect (9 tiles); `large`: "Here's what
+you can do with satellite internet!" (6 tiles) on satellite-internet.
 
 ## Reuse guidance
 
