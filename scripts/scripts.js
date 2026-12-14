@@ -136,8 +136,10 @@ function decorateButtons(main) {
     const p = a.closest('p');
     const text = a.textContent.trim();
 
-    // quick structural checks
-    if (a.querySelector('img') || p.textContent.trim() !== text) return;
+    // quick structural checks: image links stay links, but an :icon: (decorated before
+    // this runs) is part of the label, so a link like ":phone: Call ..." still becomes a button
+    const hasImage = [...a.querySelectorAll('img')].some((img) => !img.closest('.icon'));
+    if (hasImage || p.textContent.trim() !== text) return;
 
     // skip URL display links
     try {
