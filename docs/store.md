@@ -1,13 +1,13 @@
 # Store: simulated shopping and checkout (data plan)
 
-Status: proposal for review, issue [#51](https://github.com/AdobeDrago/viasatinternet/issues/51). Prices taken from the Plans and Add-ons pages on 2026-12-14.
+Status: built on branch `51-store-spike` and tested locally, issue [#51](https://github.com/AdobeDrago/viasatinternet/issues/51). Prices taken from the Plans and Add-ons pages on 2026-12-14.
 
 The store is a demo. Plans, prices, test addresses and coverage come from mock data, nothing is ordered and no personal data leaves the browser. It follows the [Adobe Commerce boilerplate](https://github.com/hlxsites/aem-boilerplate-commerce) wherever it can: the same site config keys, the same product data shape (Catalog Service `ProductView`) and the same product URL pattern. Connecting Adobe Commerce later fills in config values and swaps the mock data source; the store's UI does not change.
 
 ## 1. How the simulated store works
 
 1. The visitor reaches `/store` in one of two ways:
-   - Types an address into the store's own address field and presses "Check availability".
+   - Types an address into the store's own address field and presses "Check availability". The field is the site's shared address-lookup form (`scripts/address-lookup.js`), pointed at the store page itself, so it reloads the page as `/store?addressLine1=…`.
    - Arrives from the site's address lookup with the address in the URL: `/store?addressLine1=…&addressLine2=…`. Whether the lookup on existing pages sends visitors to `/store` is set by `store-entry` in the config (section 2).
 2. The store copies the address into the session cart (`sessionStorage`) and removes it from the URL.
 3. The store finds the address in the mock coverage sheet:
@@ -27,8 +27,8 @@ With the POC setting (`store-entry: param`), existing pages keep today's behavio
 
 | File | Role |
 | --- | --- |
-| `blocks/store/` | The store UI: address field, coverage result, plans, add-ons, checkout, confirmation, idle notice. It only handles `ProductView` objects. |
-| `scripts/store-config.js` | `getConfigValue(key)` and `getHeaders(scope)`, with the same names and arguments as the boilerplate's `@dropins/tools/lib/aem/configs.js` |
+| `blocks/store/` | The store UI: address field, coverage result, plans, add-ons, checkout, confirmation, idle notice. It only handles `ProductView` objects. Authoring and Gherkin scenarios are in `blocks/store/README.md`. |
+| `scripts/store-config.js` | `loadStoreConfig()` once, then `getConfigValue(key)` and `getHeaders(scope)`, with the same names and arguments as the boilerplate's `@dropins/tools/lib/aem/configs.js` (synchronous after loading, like the boilerplate's after `initializeConfig`) |
 | `scripts/store-data.js` | The only place that reads data: `getProducts(skus)`, `checkCoverage(address)`, `placeOrder(cart)`. In mock mode it reads the `/data/mock/` sheets and returns `ProductView` objects. |
 | `scripts/store-cart.js` | Session cart (selection, address) and the idle timer |
 | `scripts/address-lookup.js` | Unchanged, except reading `store-entry` and replacing the authored destination with `/store` when it applies |
@@ -77,11 +77,31 @@ In the site config's `public.default` section, served at `/config.json`: the sam
 
 Everything in `public` is served to every visitor. It must never hold a secret; the Catalog Service `x-api-key` is a public key by design.
 
-Open decision: if the site config cannot be changed for the POC, the store reads the same JSON from a committed file, `/store-config.json`, until it can. Only the URL in `scripts/store-config.js` changes.
+While the site serves no `/config.json`, `scripts/store-config.js` uses built-in defaults: `store-mode: mock`, `store-entry: param`, `store-abandon-delay-seconds: 20` and the demo notice above. So the POC needs no site config change; a config value, once set, overrides the default.
 
 ## 3. Mock data
 
 Mock data lives in the DA folder `/data/mock/`. Everything in that folder is a stand-in that gets replaced, and the folder can be deleted once Commerce and a real availability service are connected. Each sheet has a single tab, so its `.json` returns `{ data: [rows] }`. Authors can edit them in DA without a code change.
+
+### Where the values come from
+
+| Values | Source |
+| --- | --- |
+| Plan and add-on names, regular and promotional prices, promotion lengths, data and contract terms, what Unleashed Max includes, equipment lease and installation | Viasat's Plans and Add-ons pages, 2026-12-14 |
+| `excluded_regions` on the EasyCare tiers | The Add-ons page's legal text: EasyCare and EasyCare+ are not available in AK or HI; EasyCare Premium is not available in AK, HI, CA or FL |
+| SKUs and `url_key` values | Made up for the demo, following the Commerce naming pattern |
+| The test addresses | 23 from the address-suggestion list in PR #65 (the `address-suggestion` sheet in DA), plus Bethel, AK added for the Alaska rule. Fictional addresses, not customer data. |
+| Which addresses are covered, and the plans each one gets | **Made up as test cases.** They are not real Viasat availability, which only Viasat's availability service can answer. |
+
+The made-up coverage rows each test one result:
+
+- **New York, Philadelphia, Seattle:** city addresses that are not available.
+- **Ely, NV and Norway, ME:** rural addresses that are also not available, so "not available" is not the same as "city".
+- **Kayenta, AZ:** the only row with a `plans` list (Essentials and Unleashed), to test limiting plans by address. Viasat's site says plans are "not available in all areas" but does not say where.
+- **Quincy, CA:** the one California address, to test the CA rule on EasyCare Premium.
+- **Bethel, AK:** the one Alaska address, to test the AK rule that hides every EasyCare tier, including the one Unleashed Max normally includes.
+
+No Hawaii address is in the sheet; Bethel, AK covers the same rule.
 
 | Sheet | Served at | Contents | Replaced by |
 | --- | --- | --- | --- |
@@ -128,7 +148,9 @@ Data:
 | VS-EASYCARE-PLUS | easycare-plus | addon | EasyCare+ | Adds a dedicated team of tech experts. | VS-EASYCARE-GROUP | monthly | 14.99 | 0.00 | 3 | | | | | | AK, HI |
 | VS-EASYCARE-PREMIUM | easycare-premium | addon | EasyCare Premium | Adds coverage for your eligible devices. | VS-EASYCARE-GROUP | monthly | 24.99 | 9.99 | 3 | | | | | | AK, HI, CA, FL |
 
-TBD values are not on the site. The pages say an activation fee "may be charged" with no amount, and Voice gives $10/mo off for 3 months with no base price. They need a number before the store is built.
+TBD values are not on the site. The pages say an activation fee "may be charged" with no amount, and Voice gives $10/mo off for 3 months with no base price. A row without a number in `price_regular` is skipped, so the activation fee and Voice don't appear until they are priced.
+
+Until the sheets are authored in DA, `scripts/store-data.js` uses a built-in copy of the products and coverage tables in this document (without the two TBD rows). A sheet that exists and has rows replaces its built-in copy.
 
 What `getProducts()` returns for one plan (abridged):
 
@@ -191,6 +213,7 @@ Data:
 | 560 Cedar Creek Dr | Ozark | MO | 65721 | yes | | All plans |
 | 600 Main St | Pagosa Springs | CO | 81147 | yes | | All plans |
 | 7 Sawmill Rd | Quincy | CA | 95971 | yes | | No EasyCare Premium (CA) |
+| 200 Ridgecrest Dr | Bethel | AK | 99559 | yes | | No EasyCare tiers (AK); Unleashed Max without EasyCare |
 | 720 Birch Ave | Red Lodge | MT | 59068 | yes | | All plans |
 | 8800 Highway 9 | Salida | CO | 81201 | yes | | All plans |
 | 90 River Bend Rd | Taos | NM | 87571 | yes | | All plans |
@@ -221,7 +244,7 @@ Fill in the `commerce-*` and `headers` values in the site config and set `store-
 
 ## 5. How to test
 
-Run the site locally with `npx -y @adobe/aem-cli up` and open `http://localhost:3000/store`, or open the branch preview `{branch}--viasatinternet--adobedrago.aem.page/store`. Type each address into the store's address field and press "Check availability".
+The `/store` page must first be authored in DA: one `store` block with a heading, a short paragraph and a link (any URL) whose text is the button label. Then run the site locally with `npx -y @adobe/aem-cli up` and open `http://localhost:3000/store`, or open the branch preview `51-store-spike--viasatinternet--adobedrago.aem.page/store`. Type each address into the store's address field and press "Check availability".
 
 Addresses that find plans:
 
@@ -234,6 +257,7 @@ Addresses that find plans:
 | `100 Main St Apt 4B, Durango, CO 81301` | All three plans, unit carried to checkout |
 | `3500 Mesa Verde Rd, Kayenta, AZ 86033` | Essentials and Unleashed only |
 | `7 Sawmill Rd, Quincy, CA 95971` | All plans, EasyCare Premium hidden |
+| `200 Ridgecrest Dr, Bethel, AK 99559` | All plans, no EasyCare at all; Unleashed Max shows no included EasyCare |
 
 Addresses that do not find a plan:
 
@@ -253,10 +277,14 @@ From the URL, without using the address field:
 
 Other checks:
 
-- Pick Unleashed Max: EasyCare shows as included, not as a paid add-on.
+- Pick Unleashed Max: EasyCare shows as included, not as a paid add-on. Pick EasyCare+ instead: it replaces the included EasyCare in the summary.
 - Pick EasyCare, then EasyCare+: only one EasyCare tier stays selected.
 - Change plan or add-ons: monthly (promotion), monthly (after promotion) and one-time totals update.
-- Pick a plan, then leave the mouse and keyboard alone for 20 seconds: "Still thinking it over?" appears. Moving the mouse restarts the 20 seconds.
+- Pick a plan, then leave the mouse and keyboard alone for 20 seconds: "Still thinking it over?" appears. Moving the mouse restarts the 20 seconds. "Complete your order" closes it and moves focus to the first checkout field; Escape or the close button dismisses it.
+- Press "Place demo order" with empty fields: the order is not placed and focus moves to the first missing field.
+- Reload the page after picking a plan: the address, plan and add-ons are still selected.
+- Keyboard only: Tab reaches the plans, arrow keys change the plan, Space toggles add-ons, and every control shows a focus ring.
+- At 375px wide the plans, add-ons and summary stack in one column with no sideways scrolling.
 - Place an order: the confirmation says it is a demo, and the browser's network tab shows no request with the form data.
 - On an existing page with an address lookup, with `store-entry: param`: without `?store=1`, "Check availability" still goes to buy.viasat.com. With `?store=1` it goes to `/store`.
 - In the browser console, the products the store uses have the `ProductView` shape: `sku`, `name`, `price.regular.amount.value`, `price.final.amount.value`, `attributes`.

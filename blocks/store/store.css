@@ -1,0 +1,485 @@
+/*
+ * Store: simulated one-page shopping and checkout (blocks/store/store.js).
+ * Card look follows cards-plans (white card, gray-300 ring, 1rem radius, orange plan name).
+ */
+
+.store {
+  --store-ring: var(--viasat-gray-300);
+  --store-selected: var(--viasat-teal);
+  --store-radius: 1rem;
+
+  /* clears the fixed site header: the nav bar on small screens */
+  --store-header-offset: 5rem;
+
+  color: var(--viasat-ink);
+  text-align: left;
+}
+
+.store .store-intro > :first-child {
+  margin-top: 0;
+}
+
+.store .store-intro .address-lookup-form {
+  margin-top: 1.5rem;
+}
+
+.store .store-coverage {
+  margin-top: 1.5rem;
+  border-radius: var(--store-radius);
+  padding: 1.25rem 1.5rem;
+  background-color: var(--viasat-gray-100);
+}
+
+.store .store-coverage:empty {
+  display: none;
+}
+
+.store .store-coverage > * {
+  margin: 0;
+}
+
+.store .store-coverage > * + * {
+  margin-top: 0.25rem;
+}
+
+.store .store-coverage-title {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-m);
+  font-weight: 700;
+  line-height: var(--heading-line-height-m);
+}
+
+.store .store-coverage-found {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.store .store-coverage-found::before {
+  content: '';
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background-color: var(--viasat-green);
+  mask: url('/icons/check.svg') center / contain no-repeat;
+}
+
+.store .store-coverage-none {
+  color: var(--viasat-warm-700);
+}
+
+/* layout: order form, with the summary beside it on wide screens */
+.store .store-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.store .store-order {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.store .store-step {
+  min-width: 0;
+  scroll-margin-top: var(--store-header-offset);
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.store .store-step > legend {
+  padding: 0;
+}
+
+/* selectable cards: the input stays focusable but is visually hidden; the card shows its state */
+.store .store-choice-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.store .store-plan-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.store .store-plan,
+.store .store-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-radius: var(--store-radius);
+  padding: 1.5rem;
+  background-color: var(--viasat-white);
+  box-shadow: 0 0 0 1px var(--store-ring);
+  cursor: pointer;
+}
+
+.store .store-plan:hover,
+.store .store-choice:hover {
+  box-shadow: 0 0 0 2px var(--viasat-gray-600);
+}
+
+.store .store-plan:has(.store-choice-input:checked),
+.store .store-choice:has(.store-choice-input:checked) {
+  box-shadow: 0 0 0 2px var(--store-selected);
+}
+
+.store .store-plan:has(.store-choice-input:focus-visible),
+.store .store-choice:has(.store-choice-input:focus-visible) {
+  outline: 2px solid var(--viasat-focus);
+  outline-offset: 0.25rem;
+}
+
+.store .store-choice:has(.store-choice-input:disabled) {
+  cursor: default;
+}
+
+/* check mark on the selected card */
+.store .store-plan:has(.store-choice-input:checked)::after,
+.store .store-choice:has(.store-choice-input:checked)::after {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  background-color: var(--store-selected);
+  mask: url('/icons/check.svg') center / contain no-repeat;
+}
+
+.store .store-plan-badge {
+  color: var(--viasat-teal);
+  font-size: var(--body-font-size-s);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.store .store-plan-name {
+  color: var(--viasat-warm-600);
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  font-weight: 700;
+  line-height: var(--heading-line-height-l);
+}
+
+.store .store-plan-price {
+  margin-top: 0.5rem;
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-m);
+  font-weight: 700;
+  line-height: var(--heading-line-height-m);
+}
+
+.store .store-plan-promo,
+.store .store-choice-price {
+  color: var(--viasat-text-secondary);
+  font-size: var(--body-font-size-s);
+}
+
+.store .store-choice-price {
+  color: var(--viasat-ink);
+  font-weight: 600;
+}
+
+.store .store-plan-details {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--store-ring);
+  padding-top: 0.75rem;
+  font-weight: 600;
+}
+
+.store .store-plan-description,
+.store .store-choice-note {
+  color: var(--viasat-text-secondary);
+  font-size: var(--body-font-size-s);
+}
+
+.store .store-choice-name {
+  padding-right: 2rem;
+  font-weight: 700;
+}
+
+.store .store-addon-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.store .store-addon-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.store .store-addon-group > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.store .store-addon-group > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* checkout */
+.store .store-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.store .store-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 1rem;
+}
+
+.store .store-fields .store-field {
+  margin-top: 0;
+}
+
+.store .store-field label,
+.store .store-field-label {
+  font-weight: 600;
+}
+
+.store .store-field input {
+  box-sizing: border-box;
+  min-height: 3rem;
+  border: 1px solid var(--viasat-gray-600);
+  border-radius: 0.5rem;
+  padding: 0 1rem;
+  background-color: var(--viasat-white);
+  color: var(--viasat-ink);
+  font: inherit;
+}
+
+.store .store-field input:focus-visible {
+  outline: 2px solid var(--viasat-focus);
+  outline-offset: 0.125rem;
+}
+
+.store .store-field input:user-invalid {
+  border-color: var(--viasat-warm-700);
+}
+
+.store .store-service-address {
+  margin: 0;
+}
+
+.store .store-link-button {
+  align-self: flex-start;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--link-color);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.store .store-link-button:focus-visible {
+  outline: 2px solid var(--viasat-focus);
+  outline-offset: 0.125rem;
+}
+
+.store .store-demo-notice {
+  margin: 1.5rem 0 1rem;
+  border-left: 2px solid var(--viasat-warm-600);
+  padding-left: 1rem;
+  font-weight: 600;
+}
+
+/* summary */
+.store .store-summary {
+  align-self: start;
+  border-radius: var(--store-radius);
+  padding: 1.5rem;
+  background-color: var(--viasat-gray-100);
+}
+
+.store .store-summary h2 {
+  margin: 0 0 1rem;
+  font-size: var(--heading-font-size-m);
+  line-height: var(--heading-line-height-m);
+}
+
+.store .store-summary-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store .store-summary-lines li,
+.store .store-summary-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.375rem 0;
+}
+
+.store .store-summary-price,
+.store .store-summary-totals dd {
+  flex: none;
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.store .store-summary-totals {
+  margin: 0.75rem 0 0;
+  border-top: 1px solid var(--store-ring);
+  padding-top: 0.75rem;
+}
+
+.store .store-summary-totals dt {
+  margin: 0;
+}
+
+.store .store-summary-totals > div:first-child {
+  font-size: var(--heading-font-size-s);
+  font-weight: 700;
+}
+
+/* confirmation */
+.store .store-confirmation {
+  margin-top: 2rem;
+  scroll-margin-top: var(--store-header-offset);
+  border-radius: var(--store-radius);
+  padding: 2rem;
+  background-color: var(--viasat-surface-cream);
+}
+
+.store .store-confirmation:focus-visible {
+  outline: 2px solid var(--viasat-focus);
+}
+
+.store .store-confirmation h2 {
+  margin-top: 0;
+}
+
+/* abandoned-cart notice */
+.store .store-idle {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 10;
+  max-width: 22rem;
+  margin-left: auto;
+  border-radius: var(--store-radius);
+  padding: 1.25rem 3rem 1.25rem 1.25rem;
+  background-color: var(--viasat-white);
+  box-shadow: 0 0 0 1px var(--store-ring), 0 0.5rem 1.5rem color-mix(in srgb, var(--viasat-ink) 20%, transparent);
+  opacity: 0;
+  transform: translateY(1rem);
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+}
+
+.store .store-idle.store-idle-open {
+  opacity: 1;
+  transform: none;
+}
+
+.store .store-idle p {
+  margin: 0 0 0.75rem;
+}
+
+.store .store-idle .store-idle-title {
+  margin-bottom: 0.25rem;
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-m);
+  font-weight: 700;
+  line-height: var(--heading-line-height-m);
+}
+
+.store .store-idle-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+/* "×" drawn from two bars (the site has no close icon) */
+.store .store-idle-close::before,
+.store .store-idle-close::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1rem;
+  height: 2px;
+  background-color: var(--viasat-ink);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.store .store-idle-close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.store .store-idle-close:focus-visible {
+  outline: 2px solid var(--viasat-focus);
+  outline-offset: 0.125rem;
+}
+
+.store .store-step > legend h2 {
+  margin: 0 0 1rem;
+  font-size: var(--heading-font-size-l);
+  line-height: var(--heading-line-height-l);
+}
+
+/* last, so it wins over the display set on the elements above */
+.store [hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store .store-idle {
+    transform: none;
+    transition: none;
+  }
+}
+
+@media (width >= 600px) {
+  .store .store-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 900px) {
+  /* nav, address bar and promo bar */
+  .store {
+    --store-header-offset: 14.5rem;
+  }
+
+  .store .store-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+  }
+
+  .store .store-summary {
+    position: sticky;
+    top: var(--store-header-offset);
+  }
+}

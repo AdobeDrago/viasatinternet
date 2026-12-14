@@ -1,0 +1,527 @@
+import { replaceLinkWithAddressForm } from '../../scripts/address-lookup.js';
+import { getConfigValue, loadStoreConfig } from '../../scripts/store-config.js';
+import {
+  attribute, checkCoverage, getProducts, placeOrder, splitList,
+} from '../../scripts/store-data.js';
+import {
+  clearCart, getCart, saveCart, startIdleTimer,
+} from '../../scripts/store-cart.js';
+
+/*
+ * Store: simulated one-page shopping and checkout (issue #51, docs/store.md).
+ * Authored cell = introduction; its link becomes the address form (scripts/address-lookup.js).
+ * The plans, add-ons, summary, checkout and confirmation are built from scripts/store-data.js,
+ * which returns Catalog Service ProductView objects. Nothing is ordered or sent.
+ */
+
+const ADDRESS_PARAMS = ['addressLine1', 'addressLine2', 'countryCode'];
+const usd = (value) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const finalPrice = (product) => product?.price?.final?.amount?.value ?? 0;
+const regularPrice = (product) => product?.price?.regular?.amount?.value ?? 0;
+const isMonthly = (product) => attribute(product, 'billing') !== 'one_time';
+const promoMonths = (product) => parseInt(attribute(product, 'promo_months'), 10) || 0;
+
+let idCount = 0;
+const nextId = (name) => {
+  idCount += 1;
+  return `store-${name}-${idCount}`;
+};
+
+/**
+ * Creates an element.
+ * @param {string} tag Tag name
+ * @param {object} [props] DOM properties, or attributes for strings (class, for, aria-*, data-*)
+ * @param {...(Node|string)} children Child nodes or text
+ * @returns {HTMLElement}
+ */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.entries(props).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === false) return;
+    if (key in node && !key.startsWith('aria') && key !== 'class' && typeof value !== 'string') {
+      node[key] = value;
+    } else {
+      node.setAttribute(key === 'class' ? 'class' : key, value === true ? '' : value);
+    }
+  });
+  node.append(...children.flat().filter((child) => child != null && child !== false));
+  return node;
+}
+
+/** "$39.99/mo." or "$0.00" */
+function priceText(value, monthly) {
+  return monthly ? `${usd(value)}/mo.` : usd(value);
+}
+
+/** "for 12 months, then $69.99/mo." or '' */
+function promoText(product) {
+  const months = promoMonths(product);
+  if (!months || finalPrice(product) === regularPrice(product)) return '';
+  const term = months === 1 ? 'the first month' : `${months} months`;
+  const then = priceText(regularPrice(product), isMonthly(product));
+  return finalPrice(product) === 0 ? `Free for ${term}, then ${then}` : `for ${term}, then ${then}`;
+}
+
+function formatAddress(address) {
+  if (!address) return '';
+  const street = [address.street, address.unit].filter(Boolean).join(', ');
+  return `${street}, ${address.city}, ${address.region} ${address.postalCode}`;
+}
+
+/** Earliest installation date: tomorrow, as YYYY-MM-DD in local time. */
+function tomorrow() {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Reads the address passed in the URL by an address lookup and removes it from the URL. */
+function takeAddressFromUrl() {
+  const url = new URL(window.location.href);
+  const addressLine1 = (url.searchParams.get('addressLine1') || '').trim();
+  const addressLine2 = (url.searchParams.get('addressLine2') || '').trim();
+  if (!ADDRESS_PARAMS.some((param) => url.searchParams.has(param))) return null;
+  ADDRESS_PARAMS.forEach((param) => url.searchParams.delete(param));
+  window.history.replaceState(window.history.state, '', url.href);
+  return addressLine1 ? { addressLine1, addressLine2 } : null;
+}
+
+/**
+ * A selectable card: a visually hidden input named by `name` and described by the rest,
+ * inside a label so the whole card is clickable.
+ */
+function buildCard(className, input, nameNode, parts) {
+  const nameId = nextId('name');
+  nameNode.id = nameId;
+  const described = parts.filter(Boolean);
+  described.forEach((part) => {
+    part.id = nextId('desc');
+  });
+  input.setAttribute('aria-labelledby', nameId);
+  if (described.length) input.setAttribute('aria-describedby', described.map((part) => part.id).join(' '));
+  return el('label', { class: className, for: input.id }, input, nameNode, described);
+}
+
+function buildPlanCard(plan, name) {
+  const badge = attribute(plan, 'badge');
+  const details = [attribute(plan, 'data'), attribute(plan, 'contract')].filter(Boolean);
+  const promo = promoText(plan);
+  const input = el('input', {
+    type: 'radio', id: nextId('plan'), name, value: plan.sku, class: 'store-choice-input',
+  });
+  const card = buildCard('store-plan', input, el('span', { class: 'store-plan-name' }, plan.name), [
+    el('span', { class: 'store-plan-price' }, priceText(finalPrice(plan), true)),
+    promo ? el('span', { class: 'store-plan-promo' }, promo) : null,
+    details.length ? el('span', { class: 'store-plan-details' }, details.join(' · ')) : null,
+    plan.shortDescription ? el('span', { class: 'store-plan-description' }, plan.shortDescription) : null,
+  ]);
+  if (badge) card.querySelector('.store-plan-name').before(el('span', { class: 'store-plan-badge' }, badge));
+  return card;
+}
+
+function buildChoice(type, name, value, label, price, note) {
+  const input = el('input', {
+    type, id: nextId('choice'), name, value, class: 'store-choice-input',
+  });
+  return buildCard('store-choice', input, el('span', { class: 'store-choice-name' }, label), [
+    price ? el('span', { class: 'store-choice-price' }, price) : null,
+    note ? el('span', { class: 'store-choice-note' }, note) : null,
+  ]);
+}
+
+function addonPrice(product, included) {
+  if (included) return 'Included with your plan';
+  const promo = promoText(product);
+  if (promo && finalPrice(product) === 0) return promo;
+  return [priceText(finalPrice(product), isMonthly(product)), promo].filter(Boolean).join(' ');
+}
+
+/**
+ * @param {Element} block The block element
+ */
+export default async function decorate(block) {
+  // authored introduction: one cell, kept as-is; its link becomes the address form
+  const intro = el('div', { class: 'store-intro' });
+  [...block.children].forEach((row) => {
+    [...row.children].forEach((cell) => intro.append(...cell.childNodes));
+  });
+  block.replaceChildren(intro);
+
+  let link = intro.querySelector('a[href]');
+  if (!link) {
+    link = el('a', { href: window.location.pathname }, 'Check availability');
+    intro.append(el('p', {}, link));
+  }
+  const addressForm = replaceLinkWithAddressForm(link, { unitField: true });
+  const addressInput = addressForm.querySelector('input[name="addressLine1"]');
+  const unitInput = addressForm.querySelector('input[name="addressLine2"]');
+
+  const coverage = el('div', { class: 'store-coverage', role: 'status' });
+  block.append(coverage);
+
+  await loadStoreConfig();
+  const products = await getProducts();
+  const bySku = new Map();
+  const groupOf = new Map(); // tier SKU -> SKUs of all tiers in its group
+  products.forEach((product) => {
+    bySku.set(product.sku, product);
+    product.options?.forEach((option) => {
+      const tiers = option.values.map((v) => v.product.sku);
+      option.values.forEach((v) => {
+        bySku.set(v.product.sku, v.product);
+        groupOf.set(v.product.sku, tiers);
+      });
+    });
+  });
+  const plans = products.filter((p) => attribute(p, 'product_type') === 'plan');
+  const fees = products.filter((p) => attribute(p, 'product_type') === 'fee' && attribute(p, 'required') === 'yes');
+  const addons = products.filter((p) => attribute(p, 'product_type') === 'addon');
+
+  // order form: plans, add-ons and checkout; the summary sits beside it
+  const orderForm = el('form', { class: 'store-order', hidden: true });
+  const planName = nextId('plan-group');
+  const plansHeading = nextId('heading');
+  const planList = el('div', { class: 'store-plan-list' });
+  const plansFieldset = el(
+    'fieldset',
+    { class: 'store-step store-plans' },
+    el('legend', { id: plansHeading }, el('h2', {}, 'Choose your plan')),
+    planList,
+  );
+  const addonsFieldset = el(
+    'fieldset',
+    { class: 'store-step store-addons', hidden: true },
+    el('legend', {}, el('h2', {}, 'Add to your plan')),
+  );
+  const addonList = el('div', { class: 'store-addon-list' });
+  addonsFieldset.append(addonList);
+
+  const field = (label, props) => {
+    const id = nextId('field');
+    return el(
+      'div',
+      { class: 'store-field' },
+      el('label', { for: id }, label),
+      el('input', { id, ...props }),
+    );
+  };
+  const serviceAddress = el('p', { class: 'store-service-address' });
+  const changeAddress = el('button', { type: 'button', class: 'store-link-button' }, 'Change address');
+  const checkoutFieldset = el(
+    'fieldset',
+    { class: 'store-step store-checkout', hidden: true },
+    el('legend', {}, el('h2', {}, 'Checkout')),
+    el(
+      'div',
+      { class: 'store-fields' },
+      field('First name', {
+        name: 'firstName', autocomplete: 'given-name', required: true, type: 'text',
+      }),
+      field('Last name', {
+        name: 'lastName', autocomplete: 'family-name', required: true, type: 'text',
+      }),
+      field('Email', {
+        name: 'email', autocomplete: 'email', required: true, type: 'email',
+      }),
+      field('Phone', {
+        name: 'phone', autocomplete: 'tel', required: true, type: 'tel',
+      }),
+    ),
+    el('div', { class: 'store-field store-field-address' }, el('span', { class: 'store-field-label' }, 'Service address'), serviceAddress, changeAddress),
+    field('Preferred installation date', {
+      name: 'installDate', type: 'date', required: true, min: tomorrow(),
+    }),
+    el('p', { class: 'store-demo-notice' }, getConfigValue('store-demo-notice')),
+    el('button', { type: 'submit', class: 'button primary' }, 'Place demo order'),
+  );
+  orderForm.append(plansFieldset, addonsFieldset, checkoutFieldset);
+
+  const summaryLines = el('ul', { class: 'store-summary-lines' });
+  const summaryTotals = el('dl', { class: 'store-summary-totals' });
+  const summary = el(
+    'aside',
+    { class: 'store-summary', 'aria-label': 'Order summary', hidden: true },
+    el('h2', {}, 'Order summary'),
+    summaryLines,
+    summaryTotals,
+  );
+  const layout = el('div', { class: 'store-layout' }, orderForm, summary);
+
+  const confirmation = el('section', { class: 'store-confirmation', tabindex: '-1', hidden: true });
+
+  const idleTitle = nextId('heading');
+  const idleCta = el('button', { type: 'button', class: 'button primary' }, 'Complete your order');
+  const idleClose = el('button', { type: 'button', class: 'store-idle-close', 'aria-label': 'Dismiss' });
+  const idle = el(
+    'div',
+    {
+      class: 'store-idle', role: 'region', 'aria-labelledby': idleTitle, hidden: true,
+    },
+    el('p', { class: 'store-idle-title', id: idleTitle }, 'Still thinking it over?'),
+    el('p', {}, 'Your plan is saved. Finish your order while it’s still here.'),
+    idleCta,
+    idleClose,
+  );
+  block.append(layout, confirmation, idle);
+
+  // state
+  let cart = getCart();
+  let result = null; // coverage result
+  let stopIdle = null;
+  let idleShown = false;
+
+  const sellable = (product) => !splitList(attribute(product, 'excluded_regions'))
+    .map((r) => r.toUpperCase()).includes(result?.address?.region);
+  // what the plan includes, minus anything not sold in the address's state
+  const includedSkus = () => splitList(attribute(bySku.get(cart.plan), 'includes'))
+    .filter((sku) => bySku.has(sku) && sellable(bySku.get(sku)));
+
+  const selectedItems = () => {
+    const plan = bySku.get(cart.plan);
+    if (!plan) return [];
+    const included = includedSkus();
+    const items = [{ product: plan }];
+    fees.forEach((product) => items.push({ product }));
+    // an included tier is replaced when the visitor picks another tier of the same group
+    const upgraded = (sku) => (groupOf.get(sku) || []).some((tier) => cart.addons.includes(tier));
+    included
+      .filter((sku) => bySku.has(sku) && !upgraded(sku))
+      .forEach((sku) => items.push({ product: bySku.get(sku), included: true }));
+    cart.addons
+      .filter((sku) => bySku.has(sku) && !included.includes(sku))
+      .forEach((sku) => items.push({ product: bySku.get(sku) }));
+    return items;
+  };
+
+  const renderSummary = () => {
+    const items = selectedItems();
+    summary.hidden = !items.length;
+    if (!items.length) return;
+    let monthlyNow = 0;
+    let monthlyLater = 0;
+    let oneTime = 0;
+    summaryLines.replaceChildren(...items.map(({ product, included }) => {
+      const monthly = isMonthly(product);
+      const now = included ? 0 : finalPrice(product);
+      const later = included ? 0 : regularPrice(product);
+      if (monthly) {
+        monthlyNow += now;
+        monthlyLater += later;
+      } else {
+        oneTime += now;
+      }
+      let price = priceText(now, monthly);
+      if (included) price = 'Included';
+      else if (!monthly && now === 0) price = 'Free';
+      return el(
+        'li',
+        {},
+        el('span', { class: 'store-summary-name' }, product.name),
+        el('span', { class: 'store-summary-price' }, price),
+      );
+    }));
+    summaryTotals.replaceChildren(
+      el('div', {}, el('dt', {}, 'Monthly, with promotions'), el('dd', {}, priceText(monthlyNow, true))),
+      el('div', {}, el('dt', {}, 'Monthly, after promotions end'), el('dd', {}, priceText(monthlyLater, true))),
+      el('div', {}, el('dt', {}, 'Due at installation'), el('dd', {}, usd(oneTime))),
+    );
+  };
+
+  const renderAddons = () => {
+    const included = includedSkus();
+    const nodes = addons.filter(sellable).map((product) => {
+      if (product.options?.length) {
+        const name = nextId('addon-group');
+        const values = product.options[0].values.map((v) => v.product).filter(sellable);
+        if (!values.length) return null;
+        const includedTier = values.find((v) => included.includes(v.sku));
+        const choices = values.map((tier) => {
+          const choice = buildChoice('radio', name, tier.sku, tier.name, addonPrice(tier, tier === includedTier), tier.shortDescription);
+          choice.querySelector('input').checked = cart.addons.includes(tier.sku)
+            || (tier === includedTier && !values.some((v) => cart.addons.includes(v.sku)));
+          return choice;
+        });
+        if (!includedTier) {
+          const none = buildChoice('radio', name, '', `No ${product.name}`);
+          none.querySelector('input').checked = !values.some((v) => cart.addons.includes(v.sku));
+          choices.unshift(none);
+        }
+        return el(
+          'fieldset',
+          { class: 'store-addon-group' },
+          el('legend', {}, product.name),
+          product.shortDescription ? el('p', { class: 'store-choice-note' }, product.shortDescription) : null,
+          choices,
+        );
+      }
+      const choice = buildChoice('checkbox', 'addon', product.sku, product.name, addonPrice(product, included.includes(product.sku)), product.shortDescription);
+      const input = choice.querySelector('input');
+      input.checked = cart.addons.includes(product.sku) || included.includes(product.sku);
+      input.disabled = included.includes(product.sku);
+      return choice;
+    }).filter(Boolean);
+    addonList.replaceChildren(...nodes);
+  };
+
+  const readSelection = () => {
+    const included = includedSkus();
+    cart.addons = [...addonList.querySelectorAll('input:checked')]
+      .map((input) => input.value)
+      .filter((sku) => sku && !included.includes(sku));
+  };
+
+  // the notice does not take focus, so Escape closes it from anywhere on the page
+  let hideIdle;
+  const onIdleKey = (e) => {
+    if (e.key === 'Escape') hideIdle();
+  };
+
+  const showIdle = () => {
+    if (idleShown || !cart.plan || !confirmation.hidden) return;
+    idleShown = true;
+    idle.hidden = false;
+    document.addEventListener('keydown', onIdleKey);
+    requestAnimationFrame(() => idle.classList.add('store-idle-open'));
+  };
+
+  hideIdle = () => {
+    document.removeEventListener('keydown', onIdleKey);
+    idle.classList.remove('store-idle-open');
+    idle.hidden = true;
+  };
+
+  const watchIdle = () => {
+    if (stopIdle || idleShown) return;
+    const seconds = Number(getConfigValue('store-abandon-delay-seconds')) || 20;
+    stopIdle = startIdleTimer(seconds * 1000, () => {
+      stopIdle = null;
+      showIdle();
+    });
+  };
+
+  const choosePlan = (sku) => {
+    cart.plan = sku;
+    planList.querySelectorAll('input').forEach((input) => {
+      input.checked = input.value === sku;
+    });
+    addonsFieldset.hidden = false;
+    checkoutFieldset.hidden = false;
+    renderAddons();
+    readSelection();
+    renderSummary();
+    saveCart(cart);
+    watchIdle();
+  };
+
+  const renderCoverage = () => {
+    coverage.replaceChildren();
+    orderForm.hidden = true;
+    summary.hidden = true;
+    if (!result) return;
+    const { status, address } = result;
+    if (status === 'available') {
+      coverage.append(
+        el('p', { class: 'store-coverage-title store-coverage-found' }, 'Coverage found'),
+        el('p', {}, `Viasat internet is available at ${formatAddress(address)}.`),
+      );
+      const offered = plans
+        .filter((plan) => !result.plans.length || result.plans.includes(plan.sku));
+      planList.replaceChildren(...offered.map((plan) => buildPlanCard(plan, planName)));
+      serviceAddress.textContent = formatAddress(address);
+      orderForm.hidden = false;
+      if (offered.some((plan) => plan.sku === cart.plan)) {
+        choosePlan(cart.plan);
+      } else {
+        cart.plan = '';
+        cart.addons = [];
+        addonsFieldset.hidden = true;
+        checkoutFieldset.hidden = true;
+      }
+      return;
+    }
+    const message = status === 'need-zip'
+      ? 'We couldn’t find that address. Include your ZIP code, for example “450 Ranch Rd, Marfa, TX 79843”.'
+      : `Viasat internet isn’t available at ${address ? formatAddress(address) : 'this address'} in this demo.`;
+    coverage.append(
+      el('p', { class: 'store-coverage-title store-coverage-none' }, 'Not available'),
+      el('p', {}, message),
+    );
+  };
+
+  const lookUp = async (lookup) => {
+    result = await checkCoverage(lookup);
+    const sameAddress = cart.lookup?.addressLine1 === lookup.addressLine1;
+    cart = sameAddress ? { ...cart, lookup } : { lookup, plan: '', addons: [] };
+    if (result.status !== 'available') {
+      cart.plan = '';
+      cart.addons = [];
+    }
+    saveCart(cart);
+    renderCoverage();
+  };
+
+  // events
+  planList.addEventListener('change', (e) => {
+    if (e.target.name === planName) {
+      cart.addons = [];
+      choosePlan(e.target.value);
+    }
+  });
+
+  addonList.addEventListener('change', () => {
+    readSelection();
+    renderSummary();
+    saveCart(cart);
+  });
+
+  changeAddress.addEventListener('click', () => {
+    addressInput.focus();
+    addressForm.scrollIntoView({ block: 'center' });
+  });
+
+  orderForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!cart.plan || !orderForm.reportValidity()) return;
+    const plan = bySku.get(cart.plan);
+    const items = selectedItems();
+    const { orderNumber } = await placeOrder(cart);
+    if (stopIdle) stopIdle();
+    hideIdle();
+    clearCart();
+    cart = { lookup: null, plan: '', addons: [] };
+    orderForm.reset();
+    layout.hidden = true;
+    coverage.hidden = true;
+    addressForm.hidden = true;
+    confirmation.replaceChildren(
+      el('h2', {}, 'Your demo order is placed'),
+      el('p', { class: 'store-demo-notice' }, getConfigValue('store-demo-notice')),
+      el('p', {}, 'Reference: ', el('strong', {}, orderNumber)),
+      el('p', {}, `${plan.name} at ${formatAddress(result.address)}`),
+      el('ul', { class: 'store-confirmation-items' }, items.slice(1).map(({ product }) => el('li', {}, product.name))),
+      el('p', {}, el('a', { href: window.location.pathname, class: 'button secondary' }, 'Start over')),
+    );
+    confirmation.hidden = false;
+    confirmation.scrollIntoView({ block: 'start' });
+    confirmation.focus({ preventScroll: true });
+  });
+
+  idleCta.addEventListener('click', () => {
+    hideIdle();
+    checkoutFieldset.scrollIntoView({ block: 'start' });
+    const first = [...checkoutFieldset.querySelectorAll('input')].find((input) => !input.value);
+    (first || checkoutFieldset.querySelector('button[type="submit"]')).focus({ preventScroll: true });
+  });
+
+  idleClose.addEventListener('click', hideIdle);
+
+  // start: an address in the URL wins, else the address saved for this tab
+  const fromUrl = takeAddressFromUrl();
+  const lookup = fromUrl || cart.lookup;
+  if (lookup?.addressLine1) {
+    addressInput.value = lookup.addressLine1;
+    if (unitInput) unitInput.value = lookup.addressLine2 || '';
+    await lookUp(lookup);
+  }
+}

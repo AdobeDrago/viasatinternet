@@ -7,14 +7,53 @@
  *   addressLine1 = address field, addressLine2 = unit field (when present and filled),
  *   countryCode=US is added for buy.viasat.com unless the destination already has one.
  * Cross-host destinations open in a new tab unless a target is set explicitly.
+ * Simulated store (docs/store.md): the site config's store-entry can send buy.viasat.com
+ * lookups to /store instead (resolveDestination).
  */
 
 import { loadCSS } from './aem.js';
 
 const BUY_VIASAT_HOST = 'buy.viasat.com';
 const REQUIRED_MESSAGE = 'Enter your address';
+const STORE_PATH = '/store';
 
 let formCount = 0;
+let storeConfigPromise;
+
+/**
+ * Loads the simulated store's config on demand (not on page load), see docs/store.md.
+ * @returns {Promise<Function>} getConfigValue
+ */
+function loadStoreEntry() {
+  if (!storeConfigPromise) {
+    storeConfigPromise = import('./store-config.js')
+      .then(async (mod) => {
+        await mod.loadStoreConfig();
+        return mod.getConfigValue;
+      })
+      .catch(() => () => 'off');
+  }
+  return storeConfigPromise;
+}
+
+/**
+ * Sends lookups for Viasat's external buy flow to the simulated store when the site config's
+ * store-entry allows it: "always", or "param" with ?store=1 on the page. "off" never does.
+ * Any other authored destination is left alone.
+ * @param {string} destination Authored destination
+ * @returns {Promise<string>}
+ */
+export async function resolveDestination(destination) {
+  const url = new URL(destination, window.location.href);
+  if (url.hostname !== BUY_VIASAT_HOST) return destination;
+  const getConfigValue = await loadStoreEntry();
+  const entry = getConfigValue('store-entry');
+  const asked = new URLSearchParams(window.location.search).get('store') === '1';
+  if (entry === 'always' || (entry === 'param' && asked)) {
+    return new URL(STORE_PATH, window.location.origin).href;
+  }
+  return destination;
+}
 
 /**
  * Builds the lookup URL from the destination and the entered address.
@@ -127,7 +166,10 @@ export function buildAddressForm(link, options = {}) {
     if (address.input.value.trim()) showError(false);
   });
 
-  form.addEventListener('submit', (e) => {
+  // read the store config while the visitor types, so submitting doesn't wait for it
+  form.addEventListener('focusin', () => resolveDestination(destination), { once: true });
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const addressLine1 = address.input.value.trim();
     if (!addressLine1) {
@@ -136,7 +178,7 @@ export function buildAddressForm(link, options = {}) {
       return;
     }
     showError(false);
-    const url = buildLookupUrl(destination, addressLine1, unit ? unit.input.value.trim() : '');
+    const url = buildLookupUrl(await resolveDestination(destination), addressLine1, unit ? unit.input.value.trim() : '');
     if (resolveTarget(url, target) === '_blank') {
       window.open(url.href, '_blank', 'noopener');
     } else {
