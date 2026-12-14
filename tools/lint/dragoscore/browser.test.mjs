@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import {
-  inspectRoute, live, preview, routes, routeUrl,
+  inspectRoute, live, preview, routes, routeUrl, sizes,
 } from './browser.mjs';
 
 import { inspectLibrarySheets } from './library.mjs';
@@ -55,19 +55,27 @@ test('Chromium collects visible content and verifies keyboard state on the same 
   const browser = await chromium.launch();
   try {
     let fail = false;
-    let denyMobileReference = false;
+    const liveContext = await browser.newContext({ viewport: sizes.desktop });
+    const liveRequests = [];
+    await liveContext.route('**/*', (route) => {
+      const url = route.request().url();
+      liveRequests.push(url);
+      if (url.endsWith('/plans/')) return route.fulfill({ status: 403, body: 'Forbidden' });
+      return route.fulfill({ status: 200, contentType: 'text/html', body: html });
+    });
     const fixture = {
       async newPage(options) {
         const page = await browser.newPage(options);
         await page.route('**/*', (route) => {
           const url = route.request().url();
-          if (denyMobileReference && url.startsWith(live) && options.viewport.width === 390) {
-            return route.fulfill({ status: 403, body: 'Forbidden' });
-          }
           return route.fulfill({
             status: fail && url.startsWith(preview) ? 404 : 200,
             contentType: 'text/html',
-            body: html,
+            body: `${html}<footer></footer>
+            <script>setTimeout(() => {
+              document.querySelector('footer').innerHTML =
+                '<div data-block-name="footer" data-block-status="loaded"><a href="/">Home</a></div>';
+            }, 200);</script>`,
           });
         });
         return page;
@@ -75,25 +83,29 @@ test('Chromium collects visible content and verifies keyboard state on the same 
     };
     const captured = [];
     const recordCapture = async (page, base, route, size) => {
+      assert.deepEqual(page.viewportSize(), size);
       assert.equal(page.url(), base === live ? `${live}/satellite-internet/faq/` : preview + route);
       assert.equal(await page.locator('details[open]').count(), 0);
       captured.push([base, size.width].join('/'));
     };
-    const faq = await inspectRoute(fixture, '/satellite-internet/faq', recordCapture);
+    const faq = await inspectRoute(fixture, liveContext, '/satellite-internet/faq', recordCapture);
     assert.ok(faq.candidate.loadMs > 0 && faq.mobile.loadMs > 0);
     assert.equal(new Set(captured).size, 4);
     assert.equal(faq.mobile.faqOpens, true);
     assert.equal(faq.reference.text.includes('Unpublished heading'), false);
     assert.deepEqual(faq.candidate.headings, ['Satellite internet', 'Compare plans']);
-    denyMobileReference = true;
-    const plans = await inspectRoute(fixture, '/satellite-internet/plans');
+    assert.ok(faq.candidate.footer && faq.mobile.footer);
+    assert.deepEqual(liveRequests, [`${live}/satellite-internet/faq/`]);
+    const plans = await inspectRoute(fixture, liveContext, '/satellite-internet/plans');
     assert.equal(plans.mobile.planChanges, true);
-    assert.ok(plans.reference.h1);
+    assert.equal(plans.reference, null);
     assert.equal(plans.liveMobile, null);
     const livePlans = `${live}/satellite-internet/plans/`;
+    assert.equal(plans.unavailable.desktop, plans.unavailable.mobile);
+    assert.deepEqual(liveRequests, [`${live}/satellite-internet/faq/`, livePlans]);
     assert.equal(plans.unavailable.mobile, `HTTP 403 | requested ${livePlans} | final ${livePlans}`);
     fail = true;
-    await assert.rejects(inspectRoute(fixture, '/'), /HTTP 404/);
+    await assert.rejects(inspectRoute(fixture, liveContext, '/'), /HTTP 404/);
   } finally {
     await browser.close();
   }

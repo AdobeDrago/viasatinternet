@@ -110,52 +110,84 @@ async function loadPage(page, base, route) {
     }, null, { timeout: 30000 });
   }
   await page.waitForLoadState('load', { timeout: 30000 });
+  if (base === preview) {
+    // EDS starts the footer after the last section. Still grade a missing or slow fragment.
+    try {
+      await page.waitForFunction(() => ['header', 'footer'].every((tag) => {
+        const region = document.querySelector(`body > ${tag}`);
+        return !region || region.querySelector(`[data-block-name="${tag}"][data-block-status="loaded"]`);
+      }), null, { timeout: 5000 });
+    } catch (error) {
+      if (error.name !== 'TimeoutError') throw error;
+    }
+  }
   await page.evaluate(() => document.fonts.ready.then(() => true));
   return { url: final.href, status: response.status() };
 }
 
-async function inspect(browser, base, route, viewport, capture) {
+async function observe(page, response, base, route, viewport, capture) {
+  const data = await page.evaluate(snapshot);
+  if (!data.text.trim() || (base === live && !data.h1.trim())) {
+    throw new PageUnavailable(`Missing page content at ${response.url}`);
+  }
+  if (capture) await capture(page, base, route, viewport);
+  const runControls = base === preview && viewport === sizes.mobile;
+  const keys = runControls ? await keyboardChecks(page, route) : {};
+  return {
+    ...response, ...data, ...keys,
+  };
+}
+
+async function inspectPreview(browser, route, viewport, capture) {
+  // Fresh preview contexts preserve independent desktop and mobile load timings.
   const page = await browser.newPage({ viewport });
   try {
-    const response = await loadPage(page, base, route);
-    const data = await page.evaluate(snapshot);
-    if (!data.text.trim() || (base === live && !data.h1.trim())) {
-      throw new PageUnavailable(`Missing page content at ${response.url}`);
-    }
-    if (capture) await capture(page, base, route, viewport);
-    const runControls = base === preview && viewport === sizes.mobile;
-    const keys = runControls ? await keyboardChecks(page, route) : {};
-    return {
-      ...response, ...data, ...keys,
-    };
+    const response = await loadPage(page, preview, route);
+    return await observe(page, response, preview, route, viewport, capture);
   } finally {
     await page.close();
   }
 }
 
-async function inspectLive(browser, route, size, capture) {
+async function inspectLive(context, route, capture) {
+  const page = await context.newPage();
+  let desktop;
   try {
-    return await inspect(browser, live, route, size, capture);
+    const response = await loadPage(page, live, route);
+    desktop = await observe(page, response, live, route, sizes.desktop, capture);
+    // Use the same live document for the two responsive captures.
+    await page.setViewportSize(sizes.mobile);
+    await page.evaluate(async () => {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      await new Promise((resolve) => {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
+      });
+      await document.fonts.ready;
+    });
+    const mobile = await observe(page, response, live, route, sizes.mobile, capture);
+    return { desktop, mobile };
   } catch (error) {
     if (error instanceof PageUnavailable || error.name === 'TimeoutError'
       || error.message.startsWith('page.goto: net::ERR_')) {
-      return { unavailable: error.message.split('\n')[0] };
+      const failure = { unavailable: error.message.split('\n')[0] };
+      return { desktop: desktop || failure, mobile: failure };
     }
     throw error;
+  } finally {
+    await page.close();
   }
 }
 
-export async function inspectRoute(browser, route, capture) {
-  // Keep one visit per host in flight while collecting both viewport results.
-  const visit = (size) => Promise.allSettled([
-    inspectLive(browser, route, size, capture), inspect(browser, preview, route, size, capture),
+export async function inspectRoute(browser, liveContext, route, capture) {
+  const results = await Promise.allSettled([
+    inspectLive(liveContext, route, capture),
+    inspectPreview(browser, route, sizes.desktop, capture),
   ]);
-  const desktop = await visit(sizes.desktop);
-  const handheld = await visit(sizes.mobile);
-  const results = [...desktop, ...handheld];
   const failures = results.filter((r) => r.status === 'rejected');
   if (failures.length) throw Error(failures.map((r) => r.reason.message).join('\n'));
-  const [reference, candidate, liveMobile, mobile] = results.map((r) => r.value);
+  const { desktop: reference, mobile: liveMobile } = results[0].value;
+  const candidate = results[1].value;
+  const mobile = await inspectPreview(browser, route, sizes.mobile, capture);
   const unavailable = {};
   if (reference.unavailable) unavailable.desktop = reference.unavailable;
   if (liveMobile.unavailable) unavailable.mobile = liveMobile.unavailable;

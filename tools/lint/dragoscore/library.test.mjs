@@ -92,8 +92,8 @@ test('the report includes unused code, CSS-only blocks and template files in cov
     assert.ok(summary.includes('| blocks | 1/2 | `cards` | `tabs` |'));
     assert.ok(summary.includes(`(<${preview}/tools/sidekick/library/blocks.json>) | 404 | 0 |`));
     assert.ok(summary.includes(`[landing](<${preview}/library/templates/landing>) | 200 | \`landing\` |`));
-    assert.equal(partial.categories[1].checks[3].rating, 1);
-    assert.equal(partial.categories[2].checks[3].rating, 1);
+    assert.equal(partial.categories[1].checks[3].rating, 1.5);
+    assert.equal(partial.categories[2].checks[3].rating, 1.67);
     const full = report(['cards', 'tabs'], ['site', 'checkout', 'landing']);
     assert.equal(full.categories[1].checks[3].rating, 2);
     assert.equal(full.categories[2].checks[3].rating, 2);

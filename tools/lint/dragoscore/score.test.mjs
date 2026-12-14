@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routes } from './browser.mjs';
 import buildReport from './run.mjs';
-import { comparePage, enabledDragoPlugins, performanceBudgetCheck } from './score.mjs';
+import { comparePage, performanceBudgetCheck } from './score.mjs';
 import renderSummary from './summary.mjs';
 
 function sample() {
   return {
     h1: 'Satellite internet',
+    status: 200,
+    url: 'https://example.org/',
     headings: ['Satellite internet', 'Available plans'],
     text: 'Satellite internet plans are available today.',
     h1Top: 40,
@@ -28,14 +30,6 @@ function observations() {
     route, reference: sample(), candidate: sample(), liveMobile: sample(), mobile: sample(),
   }));
 }
-
-test('Drago declaration requires an enabled plugin rather than a mention', () => {
-  assert.deepEqual(enabledDragoPlugins({
-    note: 'drago',
-    enabledPlugins: { 'drago@tools': false, 'other@drago-marketplace': true },
-  }), []);
-  assert.deepEqual(enabledDragoPlugins({ enabledPlugins: { 'drago@tools': true } }), ['drago@tools']);
-});
 
 test('budget credit uses the measured route pairs and the limits for each viewport', () => {
   const budget = { desktopMs: 500, mobileMs: 800 };
@@ -93,11 +87,11 @@ test('run summary shows the score, evidence and route comparisons from this audi
   }) => {
     assert.ok(summary.includes(`${name} (${points}/${weight} points)`));
     checks.forEach((check) => {
-      assert.ok(summary.includes(`| ${check.name} | ${check.rating}/4 |`));
+      assert.ok(summary.includes(`| ${check.name} | ${check.rating}/${check.maximum} |`));
       check.evidence.forEach((item) => assert.ok(summary.includes(item)));
     });
   });
-  assert.ok(summary.includes('| DA block library availability and insertion | 0/4 | No verified evidence |'));
+  assert.ok(summary.includes('| Block library coverage | 0/2 | No verified evidence |'));
   routes.forEach((route) => assert.ok(summary.includes(`| \`${route}\` | 2/2 | 4/4 |`)));
   assert.ok(summary.includes('| **Compared routes** | 26/26 | 52/52 |'));
 });
@@ -112,7 +106,9 @@ test('live denials preserve all preview routes and use only measured editorial e
   assert.equal(report.editorial.headingsTotal, 2);
   assert.equal(report.routes[1].editorial, null);
   assert.equal(report.routes.length, 13);
-  assert.equal(report.categories[7].checks[0].rating, 2);
+  assert.equal(report.categories[7].checks[0].rating, 4);
+  assert.ok(report.categories[7].checks[0].evidence.includes('1/1 available live H1s match'));
+  assert.equal(report.edsCapability, buildReport('.', observations(), true, {}).edsCapability);
   assert.equal(report.badgeMessage, `${Math.round(report.score)}/100*`);
   assert.ok(renderSummary(report).includes('The `*` on the badge'));
   assert.match(renderSummary(report), /1\/13 desktop and 0\/13 mobile/);
@@ -126,10 +122,44 @@ test('live denials preserve all preview routes and use only measured editorial e
   assert.match(renderSummary(blocked), /Editorial matching \| Unavailable/);
 });
 
+test('every check has an attainable denominator and workflow scoring excludes skill settings', () => {
+  const report = buildReport('.', observations(), true, {});
+  assert.equal(report.categories[0].checks.length, 3);
+  assert.doesNotMatch(JSON.stringify(report.categories), /skill/i);
+  assert.equal(report.categories[0].points, report.categories[0].weight);
+  report.categories.forEach((group) => {
+    group.checks.forEach(({ maximum, rating }) => {
+      assert.ok(maximum > 0 && maximum <= 4 && rating >= 0 && rating <= maximum);
+    });
+    const earned = group.checks.reduce((sum, c) => sum + c.rating / c.maximum, 0);
+    assert.ok(Math.abs(group.points - group.weight * (earned / group.checks.length)) < 0.01);
+  });
+});
+
+test('live denials affect coverage while real title and layout mismatches cost points', () => {
+  const pages = observations();
+  const full = buildReport('.', pages, true, {});
+  pages.slice(5).forEach((page) => {
+    page.reference = null;
+    page.liveMobile = null;
+    page.unavailable = { desktop: 'HTTP 403', mobile: 'HTTP 403' };
+  });
+  const partial = buildReport('.', pages, true, { commit: 'abcd' });
+  assert.equal(partial.pageDemonstration, full.pageDemonstration);
+  assert.equal(partial.edsCapability, full.edsCapability);
+  assert.equal(partial.editorialMatching, full.editorialMatching);
+  assert.ok(renderSummary(partial).includes('HTTP 403'));
+  pages[0].candidate.h1 = 'Unrelated';
+  pages[0].mobile.h1Top = 400;
+  const mismatched = buildReport('.', pages, true, {});
+  assert.ok(mismatched.pageDemonstration < partial.pageDemonstration);
+  assert.equal(mismatched.edsCapability, partial.edsCapability);
+});
+
 test('score changes with measured behavior and wording using the 90/5/5 weights', () => {
   const pages = observations();
   const before = buildReport('.', pages, false, {});
-  assert.equal(before.categories.flatMap((g) => g.checks).length, 32);
+  assert.equal(before.categories.flatMap((g) => g.checks).length, 31);
   assert.equal(before.editorialMatching, 5);
   assert.equal(before.categories[1].checks[3].rating, 0);
   assert.ok(before.edsCapability <= 90 && before.pageDemonstration <= 5);

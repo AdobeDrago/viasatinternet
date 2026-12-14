@@ -27,7 +27,9 @@ export default function renderSummary(report) {
     '',
     '### Category scores',
     '',
-    'Expand a category to see the evidence for each rating. Each check earns its highest verified level on a scale of 0–4.',
+    report.rubric || 'DragoScore',
+    '',
+    'Expand a category to see the evidence. Each check has equal weight within its category and is scored against its own maximum.',
     `[How to supply and verify evidence](https://github.com/AdobeDrago/viasatinternet/blob/${report.scorerCommit || commit}/tools/lint/dragoscore/EVIDENCE.md)`,
     '',
   ];
@@ -38,8 +40,10 @@ export default function renderSummary(report) {
       '| Check | Rating | Evidence |',
       '| --- | ---: | --- |',
     );
-    category.checks.forEach(({ name, rating, evidence }) => {
-      lines.push(`| ${name} | ${rating}/4 | ${evidence.join(' · ') || 'No verified evidence'} |`);
+    category.checks.forEach(({
+      name, rating, maximum = 4, evidence,
+    }) => {
+      lines.push(`| ${name} | ${rating}/${maximum} | ${evidence.join(' · ') || 'No verified evidence'} |`);
     });
     lines.push('', '</details>', '');
   });
@@ -84,6 +88,20 @@ export default function renderSummary(report) {
       }
       lines.push('', '</details>', '');
     }
+  }
+  const unavailable = routes.filter((page) => Object.keys(page.unavailable || {}).length);
+  if (unavailable.length) {
+    const reason = (message) => message?.match(/^HTTP \d{3}/)?.[0] || (message ? 'Unavailable' : 'OK');
+    lines.push(
+      '### Live references unavailable',
+      '',
+      'Only measured routes count toward live comparisons. The JSON report includes the requested and final URLs for HTTP errors.',
+      '',
+      '| Route | Live desktop | Live mobile |',
+      '| --- | --- | --- |',
+      ...unavailable.map((page) => `| \`${page.route}\` | ${reason(page.unavailable.desktop)} | ${reason(page.unavailable.mobile)} |`),
+      '',
+    );
   }
   lines.push(
     '### Editorial matching by route',

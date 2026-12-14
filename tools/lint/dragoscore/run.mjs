@@ -28,7 +28,7 @@ export default function buildReport(root, observations, qualityPassed, provenanc
   const score = scoreAudit(root, pages, qualityPassed, libraries);
   if (!Number.isFinite(score.score) || score.score < 0 || score.score > score.scoreMaximum) throw Error('Invalid score');
   return {
-    rubric: 'Viasat automated DragoScore v1',
+    rubric: 'Viasat automated DragoScore v2',
     auditedAt: new Date().toISOString(),
     branch: 'main',
     ...provenance,
@@ -79,6 +79,8 @@ async function main() {
     const context = await browser.newContext();
     await verifyRuntime(context.request, runtimeSha256);
     const libraries = await inspectLibraries(context);
+    // Reuse the live site's browser session and HTTP cache across the route manifest.
+    const liveContext = await browser.newContext({ viewport: sizes.desktop });
     const pages = [];
     const failures = {};
     // Limit load on the live and preview sites to one route pair at a time.
@@ -87,7 +89,7 @@ async function main() {
       process.stdout.write(`Auditing ${route}\n`);
       try {
         // eslint-disable-next-line no-await-in-loop
-        const page = await inspectRoute(browser, route, capture);
+        const page = await inspectRoute(browser, liveContext, route, capture);
         pages.push(page);
         Object.entries(page.unavailable).forEach(([viewport, reason]) => {
           process.stderr.write(`Live ${viewport} unavailable for ${route}: ${reason}\n`);
@@ -97,10 +99,10 @@ async function main() {
         failures[route] = error.message;
         process.stderr.write(`${error.message}\n`);
       }
-      if (capture && i < routes.length - 1) {
+      if (i < routes.length - 1) {
         // Give the public sites a break between full-page media loads.
         // eslint-disable-next-line no-await-in-loop
-        await delay(5000);
+        await delay(15000);
       }
     }
     await verifyRuntime(context.request, runtimeSha256);
