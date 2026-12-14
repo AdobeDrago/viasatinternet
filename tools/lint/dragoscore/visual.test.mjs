@@ -40,7 +40,7 @@ test('missing screenshots produce a report and a successful visual step', async 
     await writeFile(source, JSON.stringify({ unavailable: { '/': { mobile: reason } } }));
     const output = execFileSync('node', ['tools/lint/dragoscore/visual.mjs', source, dir], {
       encoding: 'utf8',
-      env: { ...process.env, GITHUB_STEP_SUMMARY: '' },
+      env: { ...process.env, GITHUB_STEP_SUMMARY: join(dir, 'summary.md') },
     });
     assert.match(output, /0\/26 screenshot pairs compared/);
     const { comparisons } = JSON.parse(await readFile(join(dir, 'comparisons.json'), 'utf8'));
@@ -48,6 +48,11 @@ test('missing screenshots produce a report and a successful visual step', async 
     assert.ok(comparisons.every((pair) => pair.unavailable));
     const mobileHome = comparisons.find((pair) => pair.route === '/' && pair.viewport === 'mobile');
     assert.equal(mobileHome.reason, reason);
+    const plans = comparisons.find((pair) => pair.route === '/satellite-internet/plans');
+    assert.equal(plans.liveUrl, 'https://www.viasatinternet.com/satellite-internet/plans/');
+    assert.equal(plans.previewUrl, 'https://main--viasatinternet--adobedrago.aem.page/satellite-internet/plans');
+    const summary = await readFile(join(dir, 'summary.md'), 'utf8');
+    assert.ok(summary.includes(`[Live](${plans.liveUrl}) · [EDS](${plans.previewUrl})`));
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

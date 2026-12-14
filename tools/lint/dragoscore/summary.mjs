@@ -1,3 +1,12 @@
+const ids = (names) => names.map((name) => `\`${name}\``).join(', ') || '—';
+
+function evidenceLink(label, url) {
+  const text = label.replace(/\s+/g, ' ').replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/[\\`*_[\]|]/g, '\\$&');
+  return `[${text}](<${url.replace(/[<>\s|]/g, encodeURIComponent)}>)`;
+}
+
 export default function renderSummary(report) {
   const {
     branch, commit, categories, routes, editorial, coverage,
@@ -18,7 +27,10 @@ export default function renderSummary(report) {
     '',
     '### Category scores',
     '',
-    'Expand a category to see the evidence for each rating. Each check earns its highest verified level on a scale of 0–4.',
+    report.rubric || 'DragoScore',
+    '',
+    'Expand a category to see the evidence. Each check has equal weight within its category and is scored against its own maximum.',
+    `[How to supply and verify evidence](https://github.com/AdobeDrago/viasatinternet/blob/${report.scorerCommit || commit}/tools/lint/dragoscore/EVIDENCE.md)`,
     '',
   ];
   categories.forEach((category) => {
@@ -28,11 +40,69 @@ export default function renderSummary(report) {
       '| Check | Rating | Evidence |',
       '| --- | ---: | --- |',
     );
-    category.checks.forEach(({ name, rating, evidence }) => {
-      lines.push(`| ${name} | ${rating}/4 | ${evidence.join(' · ') || 'No verified evidence'} |`);
+    category.checks.forEach(({
+      name, rating, maximum = 4, evidence,
+    }) => {
+      lines.push(`| ${name} | ${rating}/${maximum} | ${evidence.join(' · ') || 'No verified evidence'} |`);
     });
     lines.push('', '</details>', '');
   });
+  if (report.libraryCoverage) {
+    lines.push(
+      '### Block and template library coverage',
+      '',
+      '| Library | Listed / implemented | Listed in the library | Without a verified listing |',
+      '| --- | ---: | --- | --- |',
+    );
+    Object.entries(report.libraryCoverage).forEach(([kind, { listed, total, unlisted }]) => {
+      lines.push(`| ${kind} | ${listed.length}/${total} | ${ids(listed)} | ${ids(unlisted)} |`);
+    });
+    lines.push('');
+    const sheets = [...(report.blockLibraries || []), ...(report.templateLibraries || [])];
+    if (sheets.length) {
+      lines.push(
+        '<details><summary>Library sheets and template starters checked</summary>',
+        '',
+        '| Preview sheet | HTTP | Nonempty rows |',
+        '| --- | --- | ---: |',
+      );
+      sheets.forEach((sheet) => {
+        const link = evidenceLink(sheet.url.replace(report.preview, ''), sheet.url);
+        const status = [sheet.status ?? 'No response', sheet.error].filter(Boolean).join(' · ');
+        lines.push(`| ${link} | ${status} | ${sheet.entries} |`);
+      });
+      const starters = new Set();
+      (report.templateLibraries || []).flatMap((sheet) => sheet.rows || []).forEach((row) => {
+        if (!row.starter) return;
+        const { previewUrl, status, templateIds } = row.starter;
+        const link = evidenceLink(row.name || 'Starter preview', previewUrl);
+        starters.add(`| ${link} | ${status ?? 'No response'} | ${ids(templateIds)} |`);
+      });
+      if (starters.size) {
+        lines.push(
+          '',
+          '| Starter preview | HTTP | Template IDs from page metadata |',
+          '| --- | --- | --- |',
+          ...starters,
+        );
+      }
+      lines.push('', '</details>', '');
+    }
+  }
+  const unavailable = routes.filter((page) => Object.keys(page.unavailable || {}).length);
+  if (unavailable.length) {
+    const reason = (message) => message?.match(/^HTTP \d{3}/)?.[0] || (message ? 'Unavailable' : 'OK');
+    lines.push(
+      '### Live references unavailable',
+      '',
+      'Only measured routes count toward live comparisons. The JSON report includes the requested and final URLs for HTTP errors.',
+      '',
+      '| Route | Live desktop | Live mobile |',
+      '| --- | --- | --- |',
+      ...unavailable.map((page) => `| \`${page.route}\` | ${reason(page.unavailable.desktop)} | ${reason(page.unavailable.mobile)} |`),
+      '',
+    );
+  }
   lines.push(
     '### Editorial matching by route',
     '',

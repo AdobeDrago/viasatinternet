@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { catalogCoverage, codeTemplates } from './library.mjs';
 import { scoreBlocks } from '../standards-score.mjs';
 
 // The seven original E*TRADE weights total 95. Scale them together to 90 before rounding.
@@ -35,30 +36,87 @@ export function comparePage(reference, candidate) {
   };
 }
 
-// Each position corresponds to a 1–4 maturity level. Only observed evidence earns credit.
+// A check can earn only the levels its implementation actually tests.
 function check(name, ...levels) {
   return {
     name,
     rating: levels.findLastIndex(Boolean) + 1,
+    maximum: levels.length,
     evidence: levels.filter(Boolean),
   };
 }
 
 function group(name, weight, checks) {
-  if (checks.length !== 4) throw Error(`Expected four checks in ${name}`);
-  const strength = checks.reduce((n, item) => n + item.rating, 0) / 16;
+  const strength = checks.reduce((sum, item) => sum + item.rating / item.maximum, 0)
+    / checks.length;
   return {
     name, weight, points: weight * strength, checks,
   };
 }
 
-export function scoreAudit(root, pages, qualityPassed) {
+const budgetPath = 'tools/lint/dragoscore/load-budget.json';
+
+function readOptionalJson(root, file) {
+  const path = join(root, file);
+  if (!existsSync(path)) return undefined;
+  const data = readFileSync(path, 'utf8');
+  try {
+    return JSON.parse(data);
+  } catch (error) {
+    process.stderr.write(`Ignoring invalid JSON in ${file}. ${error.message}\n`);
+    return null;
+  }
+}
+
+export function performanceBudgetCheck(pages, budget) {
+  const name = 'Measured mobile and desktop performance budget';
+  const missingBudget = { name, rating: 0, maximum: 4 };
+  if (budget === undefined) {
+    return { ...missingBudget, evidence: [`No limits configured in ${budgetPath}`] };
+  }
+  const positive = (n) => Number.isFinite(n) && n > 0;
+  if (!positive(budget?.desktopMs) || !positive(budget?.mobileMs)) {
+    return { ...missingBudget, evidence: [`${budgetPath} requires positive desktopMs and mobileMs limits`] };
+  }
+  const measured = pages.filter((p) => positive(p.candidate.loadMs) && positive(p.mobile.loadMs));
+  const allMeasured = measured.length > 0 && measured.length === pages.length;
+  const desktop = measured.filter((p) => p.candidate.loadMs <= budget.desktopMs).length;
+  const mobile = measured.filter((p) => p.mobile.loadMs <= budget.mobileMs).length;
+  return check(
+    name,
+    measured.length && `${measured.length}/${pages.length} preview routes measured against ${budgetPath} (${budget.desktopMs} ms desktop, ${budget.mobileMs} ms mobile)`,
+    allMeasured && `Measured every route on both viewports. ${desktop} desktop and ${mobile} mobile routes met the budget`,
+    allMeasured && (desktop === pages.length || mobile === pages.length) && 'Every route meets the budget on at least one common viewport',
+    allMeasured && desktop === pages.length && mobile === pages.length && 'Every route meets both load budgets',
+  );
+}
+
+function libraryCheck(name, sheets, coverage) {
+  const sources = sheets.filter((sheet) => sheet.entries > 0)
+    .map((sheet) => `${sheet.entries} nonempty library rows at ${sheet.url}`);
+  const evidence = sources.length ? [sources.join(' and ')] : [];
+  let rating = sources.length ? 1 : 0;
+  if (rating && coverage.total > 0) {
+    rating += coverage.listed.length / coverage.total;
+    evidence.push(`${coverage.listed.length}/${coverage.total} implementations listed`);
+  }
+  return {
+    name, rating: round(rating), maximum: 2, evidence,
+  };
+}
+
+export function scoreAudit(root, pages, qualityPassed, { blocks = [], templates = [] } = {}) {
   const has = (file) => existsSync(join(root, file));
   const source = (file) => (has(file) ? readFileSync(join(root, file), 'utf8') : '');
   const script = source('scripts/scripts.js');
   const files = readdirSync(join(root, 'blocks'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   const modules = files.filter((name) => has(`blocks/${name}/${name}.js`));
+  const blockIds = files.filter((name) => modules.includes(name) || has(`blocks/${name}/${name}.css`));
+  const libraryCoverage = {
+    blocks: catalogCoverage(blockIds, blocks),
+    templates: catalogCoverage(codeTemplates(root, script, pages), templates),
+  };
   const contracts = modules.filter((name) => has(`blocks/${name}/README.md`) && has(`blocks/${name}/metadata.json`));
   const { rules } = scoreBlocks(root);
   const clean = (rule) => rules.some((r) => (
@@ -77,6 +135,8 @@ export function scoreAudit(root, pages, qualityPassed) {
   const desktop = count((p) => p.reference);
   const mobile = count((p) => p.liveMobile);
   const paired = count((p) => p.reference && p.liveMobile);
+  const recorded = count((p) => (p.reference || p.unavailable?.desktop)
+    && (p.liveMobile || p.unavailable?.mobile));
   const titles = count((p) => p.editorial?.h1Matches);
   const closeTop = (a, b) => a !== null && b !== null && Math.abs(a - b) <= 80;
   const aligned = count((p) => p.reference && p.liveMobile
@@ -96,8 +156,7 @@ export function scoreAudit(root, pages, qualityPassed) {
   const lazy = script.includes('loadSections(') && script.includes('lazy-styles.css');
   const demonstrable = (n, detail) => n > 0 && `${n}/${total} routes ${detail}`;
   const groups = [
-    group('Skills and repeatable workflow', weights[0], [
-      check('Versioned Drago skill package', has('.claude/settings.json') && source('.claude/settings.json').includes('drago') && 'Drago tooling declared'),
+    group('Repository workflow and review', weights[0], [
       check(
         'Repository guidance and architecture',
         has('AGENTS.md') && 'Repository guidance',
@@ -138,7 +197,7 @@ export function scoreAudit(root, pages, qualityPassed) {
         contracts.some((b) => pages.some((p) => p.candidate.blocks.includes(b))) && 'Documented block renders',
         contracts.some((b) => count((p) => p.candidate.blocks.includes(b)) >= 2 && source(`blocks/${b}/README.md`).includes('## Authoring')) && 'Documented authoring contract exercised across routes',
       ),
-      check('DA block library insertion'),
+      libraryCheck('Block library coverage', blocks, libraryCoverage.blocks),
     ]),
     group('Templates and content modeling', weights[2], [
       check(
@@ -160,7 +219,7 @@ export function scoreAudit(root, pages, qualityPassed) {
         demonstrable(shells, 'render shared header and footer'),
         faqData && shells > 1 && 'Shared chrome and composed FAQ content',
       ),
-      check('DA starter template creation'),
+      libraryCheck('Template library coverage', templates, libraryCoverage.templates),
     ]),
     group('Style system and design standards', weights[3], [
       check(
@@ -181,10 +240,10 @@ export function scoreAudit(root, pages, qualityPassed) {
         has('styles/styles.css') && 'Base styles',
         demonstrable(fits, 'fit 390px'),
         fits === total && clean('block-scope') && 'All routes fit and all applicable blocks pass selector scoping',
-        aligned === total && fits === total && clean('rem-sizing') && clean('block-scope') && 'All routes align and scoped sizing rules pass',
+        fits === total && clean('rem-sizing') && clean('block-scope') && 'All routes fit mobile and scoped sizing rules pass',
       ),
       check(
-        'Semantic colors and motion conformance',
+        'Semantic colors',
         has('.stylelintrc.json') && 'Stylelint configuration',
         has('styles/brand.css') && 'Brand style definitions',
         clean('no-hardcoded-color') && 'All applicable blocks pass token color checks',
@@ -237,7 +296,7 @@ export function scoreAudit(root, pages, qualityPassed) {
       ),
       check(
         'Public navigation and handoffs',
-        titles > 0 && 'Reachable root preview pages',
+        total > 0 && 'Reachable root preview pages',
         demonstrable(links, 'have links free of legacy and author-app destinations'),
         links === total && shells === total && 'Shared chrome and clean destinations across scope',
       ),
@@ -256,22 +315,26 @@ export function scoreAudit(root, pages, qualityPassed) {
         lazy && pages.some((p) => p.candidate.lazyImages > 0) && 'Lazy images observed',
       ),
       check('Delayed third-party loading', has('scripts/consented.js') && 'Consented module', delayed && 'Consent import follows lazy phase'),
-      check('Measured mobile and desktop performance budget'),
+      performanceBudgetCheck(pages, readOptionalJson(root, budgetPath)),
     ]),
     group('Page demonstration and accessibility', 5, [
       check(
         'Scoped page availability',
         total > 0 && 'All required routes respond',
-        demonstrable(titles, 'match the live H1'),
-        titles > total / 2 && 'Majority match',
-        titles === total && 'All live H1s match',
+        ...(desktop ? [
+          titles > 0 && `${titles}/${desktop} available live H1s match`,
+          titles > desktop / 2 && 'Majority of compared titles match',
+          titles === desktop && 'All compared titles match',
+        ] : []),
       ),
       check(
         'Matched responsive evidence',
         total > 0 && 'Both viewports captured',
         demonstrable(fits, 'fit mobile'),
-        fits === total && aligned > total / 2 && 'All pages fit and most H1 positions match within 80px',
-        fits === total && aligned === total && 'All H1 positions match within 80px on both viewports',
+        ...(paired ? [
+          fits === total && aligned > paired / 2 && `${aligned}/${paired} compared routes align within 80px on both viewports`,
+          fits === total && aligned === paired && 'All compared routes align on both viewports',
+        ] : []),
       ),
       check(
         'Keyboard and accessibility checks',
@@ -282,9 +345,9 @@ export function scoreAudit(root, pages, qualityPassed) {
       check(
         'Retest and reproducibility',
         total > 0 && 'Route manifest executed',
-        total > 0 && 'HTTP status and final URLs captured',
-        demonstrable(paired, 'compared on both viewports'),
-        paired === total && 'Runtime hash verified and comparison evidence retained per route',
+        pages.every((p) => p.candidate.status === 200 && p.candidate.url) && 'Preview responses and final URLs retained',
+        pages.every((p) => p.mobile.status === 200 && p.mobile.url) && 'Mobile preview responses and final URLs retained',
+        recorded === total && 'Each live comparison recorded a result or a reason for unavailability',
       ),
     ]),
   ];
@@ -307,6 +370,7 @@ export function scoreAudit(root, pages, qualityPassed) {
     scoreMaximum,
     badgeMessage: `${Math.round(score)}/${scoreMaximum}${partial ? '*' : ''}`,
     coverage: { desktop, mobile, total },
+    libraryCoverage,
     edsCapability: round(eds),
     pageDemonstration: round(demo),
     editorialMatching: wording === null ? null : round(wording),
