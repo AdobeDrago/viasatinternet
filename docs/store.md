@@ -1,0 +1,262 @@
+# Store: simulated shopping and checkout (data plan)
+
+Status: proposal for review, issue [#51](https://github.com/AdobeDrago/viasatinternet/issues/51). Prices taken from the Plans and Add-ons pages on 2026-12-14.
+
+The store is a demo. Plans, prices, test addresses and coverage come from mock data, nothing is ordered and no personal data leaves the browser. It follows the [Adobe Commerce boilerplate](https://github.com/hlxsites/aem-boilerplate-commerce) wherever it can: the same site config keys, the same product data shape (Catalog Service `ProductView`) and the same product URL pattern. Connecting Adobe Commerce later fills in config values and swaps the mock data source; the store's UI does not change.
+
+## 1. How the simulated store works
+
+1. The visitor reaches `/store` in one of two ways:
+   - Types an address into the store's own address field and presses "Check availability".
+   - Arrives from the site's address lookup with the address in the URL: `/store?addressLine1=…&addressLine2=…`. Whether the lookup on existing pages sends visitors to `/store` is set by `store-entry` in the config (section 2).
+2. The store copies the address into the session cart (`sessionStorage`) and removes it from the URL.
+3. The store finds the address in the mock coverage sheet:
+   - A 5-digit ZIP in the address is matched against `postal_code`.
+   - With no ZIP, the street and city are matched against `street` and `city`.
+   - Found and available: "Coverage found" and the plans for that address.
+   - Found but unavailable, or not found: a "not available at this address" message. With no ZIP and no match, the message asks the visitor to include their ZIP code.
+4. The visitor picks a plan, then add-ons. EasyCare is one product with three tiers, so only one tier can be chosen. Add-ons excluded in the address's state are hidden.
+5. The order summary updates on every change: monthly total during the promotion, monthly total after it, and one-time total.
+6. Checkout on the same page: contact details, service address (pre-filled from the matched test address), preferred installation date, order summary.
+7. "Place order" shows a confirmation that says this is a demo. Nothing is sent anywhere. The session cart is cleared.
+8. After a plan is picked, 20 seconds with no mouse, key, scroll or touch activity shows "Still thinking it over?". It can be dismissed; its button scrolls to checkout with the plan and add-ons still selected. The cart lasts only while the tab is open.
+
+With the POC setting (`store-entry: param`), existing pages keep today's behavior: the lookup hands off to buy.viasat.com unless the page URL has `?store=1`. The address lookup's checks against the live site (issue #34 and the EMA gap analysis) keep working, and a demo can still start from any page.
+
+### Code
+
+| File | Role |
+| --- | --- |
+| `blocks/store/` | The store UI: address field, coverage result, plans, add-ons, checkout, confirmation, idle notice. It only handles `ProductView` objects. |
+| `scripts/store-config.js` | `getConfigValue(key)` and `getHeaders(scope)`, with the same names and arguments as the boilerplate's `@dropins/tools/lib/aem/configs.js` |
+| `scripts/store-data.js` | The only place that reads data: `getProducts(skus)`, `checkCoverage(address)`, `placeOrder(cart)`. In mock mode it reads the `/data/mock/` sheets and returns `ProductView` objects. |
+| `scripts/store-cart.js` | Session cart (selection, address) and the idle timer |
+| `scripts/address-lookup.js` | Unchanged, except reading `store-entry` and replacing the authored destination with `/store` when it applies |
+
+The Commerce drop-ins (`@dropins/*`) are not installed. They are copied into `scripts/__dropins__` by an npm install step, which this project does not have, and the cart and checkout drop-ins need a real Commerce backend.
+
+## 2. Where the commerce config lives
+
+In the site config's `public.default` section, served at `/config.json`: the same place and the same key names as the Commerce boilerplate. The site config is managed at tools.aem.live by a site admin. Today this site serves no `/config.json`.
+
+```json
+{
+  "public": {
+    "default": {
+      "commerce-core-endpoint": "",
+      "commerce-endpoint": "",
+      "headers": {
+        "all": { "Store": "" },
+        "cs": {
+          "Magento-Store-Code": "",
+          "Magento-Store-View-Code": "",
+          "Magento-Website-Code": "",
+          "x-api-key": "",
+          "Magento-Environment-Id": ""
+        }
+      },
+      "store-mode": "mock",
+      "store-entry": "param",
+      "store-abandon-delay-seconds": 20,
+      "store-demo-notice": "This is a demo. No order is placed and no information is sent."
+    }
+  }
+}
+```
+
+| Key | Value now | Meaning |
+| --- | --- | --- |
+| `commerce-core-endpoint` | empty | Commerce core GraphQL endpoint (cart, checkout). Boilerplate key. |
+| `commerce-endpoint` | empty | Catalog Service GraphQL endpoint (products). Boilerplate key. |
+| `headers.all.Store` | empty | Store header sent with every Commerce request. Boilerplate key. |
+| `headers.cs.*` | empty | Catalog Service headers: store, store view and website codes, public API key, environment ID. Boilerplate keys. |
+| `store-mode` | `mock` | Where product data comes from. `mock` reads the `/data/mock/` sheets. `commerce` reads Adobe Commerce. |
+| `store-entry` | `param` | Where the address lookup on existing pages sends visitors. `param`: to `/store` only when the page URL has `?store=1`, otherwise buy.viasat.com. `always`: every lookup goes to `/store`. `off`: always buy.viasat.com. |
+| `store-abandon-delay-seconds` | `20` | Idle time before "Still thinking it over?" |
+| `store-demo-notice` | demo text | Shown on checkout and confirmation |
+
+Everything in `public` is served to every visitor. It must never hold a secret; the Catalog Service `x-api-key` is a public key by design.
+
+Open decision: if the site config cannot be changed for the POC, the store reads the same JSON from a committed file, `/store-config.json`, until it can. Only the URL in `scripts/store-config.js` changes.
+
+## 3. Mock data
+
+Mock data lives in the DA folder `/data/mock/`. Everything in that folder is a stand-in that gets replaced, and the folder can be deleted once Commerce and a real availability service are connected. Each sheet has a single tab, so its `.json` returns `{ data: [rows] }`. Authors can edit them in DA without a code change.
+
+| Sheet | Served at | Contents | Replaced by |
+| --- | --- | --- | --- |
+| `/data/mock/store-products` | `/data/mock/store-products.json` | Plans, add-ons and fees, one row per SKU | Catalog Service `products(skus: …)` |
+| `/data/mock/store-coverage` | `/data/mock/store-coverage.json` | Test addresses, whether each is covered, which plans it gets | Viasat's availability service |
+
+### Products sheet
+
+The sheet is flat so authors can edit it. `getProducts()` turns each row into a Catalog Service `ProductView`, the shape the boilerplate's product drop-ins read.
+
+| Column | Meaning | `ProductView` field |
+| --- | --- | --- |
+| sku | Unique product ID (made up for the demo) | `sku` |
+| url_key | URL name, used in `/products/{url_key}/{sku}` | `urlKey` |
+| type | `plan`, `addon` or `fee` | `attributes` (`product_type`) |
+| name | Display name, as on the Plans and Add-ons pages | `name` |
+| short_description | One line shown on cards | `shortDescription` |
+| parent_sku | Groups variants into one product with options (EasyCare tiers) | `ComplexProductView.options[].values[]` |
+| billing | `monthly` or `one_time` | `attributes` (`billing`) |
+| price_regular | Price after any promotion, in USD | `price.regular.amount` |
+| price_promo | Promotional price; empty = same as regular | `price.final.amount` |
+| promo_months | Months the promotional price lasts | `attributes` (`promo_months`) |
+| data | High-speed data shown on plan cards | `attributes` (`data`) |
+| contract | Contract term shown on plan cards | `attributes` (`contract`) |
+| badge | Card label | `attributes` (`badge`) |
+| includes | SKUs included free with this product | `attributes` (`includes`) |
+| required | `yes` = added to every order | `attributes` (`required`) |
+| excluded_regions | States where it is not sold, comma-separated | `attributes` (`excluded_regions`) |
+
+Data:
+
+| sku | url_key | type | name | short_description | parent_sku | billing | price_regular | price_promo | promo_months | data | contract | badge | includes | required | excluded_regions |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| VS-PLAN-ESSENTIALS | essentials | plan | Essentials | Reliable internet for lighter data users. | | monthly | 69.99 | 39.99 | 12 | 150 GB high-speed, unlimited standard | 24-month contract | Most affordable | | | |
+| VS-PLAN-UNLEASHED | unleashed | plan | Unleashed | Faster internet for households who stream. | | monthly | 99.99 | 69.99 | 12 | Unlimited high-speed | No contract | Best value | | | |
+| VS-PLAN-UNLEASHED-MAX | unleashed-max | plan | Unleashed Max | Max internet for super users & fully connected homes. | | monthly | 179.99 | 109.99 | 12 | Unlimited high-speed, priority network | No contract | Maximum performance | VS-EASYCARE | | |
+| VS-FEE-EQUIPMENT | equipment-lease | fee | Equipment lease | | | monthly | 15.00 | | | | | | | yes | |
+| VS-FEE-INSTALL | professional-installation | fee | Professional installation | | | one_time | 0.00 | | | | | | | yes | |
+| VS-FEE-ACTIVATION | activation-fee | fee | Activation fee | | | one_time | TBD | | | | | | | yes | |
+| VS-CYBERPROTECT | cyberprotect | addon | Viasat CyberProtect | Cybersecurity powered by Bitdefender. | | monthly | 6.99 | 0.00 | 1 | | | | | | |
+| VS-VOICE | voice | addon | Viasat Voice | Home phone service that works with your Viasat internet. | | monthly | TBD | TBD | 3 | | | | | | |
+| VS-EASYCARE-GROUP | easycare | addon | EasyCare | Enhanced support options. | | monthly | | | | | | | | | |
+| VS-EASYCARE | easycare-basic | addon | EasyCare | Basic support for your service and equipment. | VS-EASYCARE-GROUP | monthly | 9.99 | 0.00 | 3 | | | | | | AK, HI |
+| VS-EASYCARE-PLUS | easycare-plus | addon | EasyCare+ | Adds a dedicated team of tech experts. | VS-EASYCARE-GROUP | monthly | 14.99 | 0.00 | 3 | | | | | | AK, HI |
+| VS-EASYCARE-PREMIUM | easycare-premium | addon | EasyCare Premium | Adds coverage for your eligible devices. | VS-EASYCARE-GROUP | monthly | 24.99 | 9.99 | 3 | | | | | | AK, HI, CA, FL |
+
+TBD values are not on the site. The pages say an activation fee "may be charged" with no amount, and Voice gives $10/mo off for 3 months with no base price. They need a number before the store is built.
+
+What `getProducts()` returns for one plan (abridged):
+
+```json
+{
+  "__typename": "SimpleProductView",
+  "sku": "VS-PLAN-UNLEASHED",
+  "urlKey": "unleashed",
+  "name": "Unleashed",
+  "shortDescription": "Faster internet for households who stream.",
+  "price": {
+    "regular": { "amount": { "value": 99.99, "currency": "USD" } },
+    "final": { "amount": { "value": 69.99, "currency": "USD" } }
+  },
+  "attributes": [
+    { "name": "product_type", "label": "Type", "value": "plan" },
+    { "name": "billing", "label": "Billing", "value": "monthly" },
+    { "name": "promo_months", "label": "Promotion months", "value": "12" },
+    { "name": "data", "label": "Data", "value": "Unlimited high-speed" },
+    { "name": "contract", "label": "Contract", "value": "No contract" },
+    { "name": "badge", "label": "Badge", "value": "Best value" }
+  ]
+}
+```
+
+The EasyCare group row becomes a `ComplexProductView` whose one option lists the three tier products (`options[0].values[].product`), each with its own `sku`, `name` and `price`.
+
+### Coverage sheet
+
+Columns:
+
+| Column | Meaning |
+| --- | --- |
+| street | Street line, including any unit |
+| city | City |
+| region | 2-letter state code |
+| postal_code | 5-digit ZIP, stored as text so leading zeros stay |
+| available | `yes` or `no` |
+| plans | Plan SKUs offered, comma-separated. Empty = all plans. |
+| note | Why this test row exists |
+
+Data:
+
+| street | city | region | postal_code | available | plans | note |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 Main St | Ashford | AL | 36312 | yes | | All plans |
+| 100 Main St | Bigfork | MT | 59911 | yes | | All plans |
+| 100 Main St | Canyon | TX | 79015 | yes | | All plans |
+| 100 Main St Apt 4B | Durango | CO | 81301 | yes | | Address with a unit |
+| 100 Main St Unit 2 | Ely | NV | 89301 | no | | Rural, not available |
+| 1000 Main St | Fairfield | IA | 52556 | yes | | All plans |
+| 115 Oak Ridge Rd | Galax | VA | 24333 | yes | | All plans |
+| 250 Prairie View Ln | Hays | KS | 67601 | yes | | All plans |
+| 2400 County Road 12 | Ione | WA | 99139 | yes | | All plans |
+| 31 Pine Hollow Dr | Jasper | AR | 72641 | yes | | All plans |
+| 3500 Mesa Verde Rd | Kayenta | AZ | 86033 | yes | VS-PLAN-ESSENTIALS, VS-PLAN-UNLEASHED | No Unleashed Max |
+| 42 Lakeview Ct | Lander | WY | 82520 | yes | | All plans |
+| 450 Ranch Rd | Marfa | TX | 79843 | yes | | All plans |
+| 5 Mill Pond Way | Norway | ME | 04268 | no | | Rural, not available; ZIP with a leading zero |
+| 560 Cedar Creek Dr | Ozark | MO | 65721 | yes | | All plans |
+| 600 Main St | Pagosa Springs | CO | 81147 | yes | | All plans |
+| 7 Sawmill Rd | Quincy | CA | 95971 | yes | | No EasyCare Premium (CA) |
+| 720 Birch Ave | Red Lodge | MT | 59068 | yes | | All plans |
+| 8800 Highway 9 | Salida | CO | 81201 | yes | | All plans |
+| 90 River Bend Rd | Taos | NM | 87571 | yes | | All plans |
+| 123 Broadway | New York | NY | 10006 | no | | City, not available |
+| 1234 Market St | Philadelphia | PA | 19107 | no | | City, not available |
+| 12345 Lake City Way NE | Seattle | WA | 98125 | no | | City, not available |
+
+Any address not in this sheet is not available.
+
+## 4. What gets replaced when Adobe Commerce is connected
+
+Fill in the `commerce-*` and `headers` values in the site config and set `store-mode` to `commerce`. The store UI keeps working on the same `ProductView` objects. Then `/data/mock/` is deleted. Sending every visitor to the store is a separate step: set `store-entry` to `always`.
+
+| Today (mock) | Replaced by | Notes |
+| --- | --- | --- |
+| `scripts/store-config.js` reading `/config.json` | `getConfigValue` and `getHeaders` from `@dropins/tools/lib/aem/configs.js` | Same names and arguments, so only the import changes |
+| `getProducts()` mapping `/data/mock/store-products` rows to `ProductView` | Catalog Service query `products(skus: …)` on `commerce-endpoint` with the `headers.cs` headers | Same SKUs created in Commerce, same return shape |
+| `price_regular` and `price_promo` | Commerce regular and final (special) price | |
+| `promo_months`, `data`, `contract`, `badge`, `billing` | Commerce product attributes with the same names | Commerce has no built-in "first 12 months" term, so `promo_months` stays an attribute or becomes a cart price rule |
+| `parent_sku` (EasyCare tiers) | A Commerce product with options (configurable or bundle) | Decide with the Commerce reviewer |
+| `includes` and `required` | Bundle items or cart price rules | Decide with the Commerce reviewer |
+| `excluded_regions` | Product attribute, or a rule on the service address's state | |
+| `url_key` and `/products/{url_key}/{sku}` | Commerce URL key; product pages from the boilerplate's `product-details` block, with authored content from `/enrichment/` | Generated product pages are not part of #51 |
+| `/data/mock/store-coverage`, read by `checkCoverage()` | Viasat's real availability service | Not part of Commerce. It is an outside service with its own contract. |
+| Matching a typed address against test addresses | A real address service with suggestions | The store's own address field can then be replaced by the site's address lookup |
+| `sessionStorage` cart in `scripts/store-cart.js` | Cart drop-in (`@dropins/storefront-cart`) on `commerce-core-endpoint` | Needs the drop-ins installed. The idle notice keeps working the same way. |
+| `placeOrder()` shows a confirmation and sends nothing | Checkout drop-in or Viasat's order system | Payment and order placement need their own ticket and a privacy review |
+
+## 5. How to test
+
+Run the site locally with `npx -y @adobe/aem-cli up` and open `http://localhost:3000/store`, or open the branch preview `{branch}--viasatinternet--adobedrago.aem.page/store`. Type each address into the store's address field and press "Check availability".
+
+Addresses that find plans:
+
+| Type | Expected |
+| --- | --- |
+| `100 Main St, Ashford, AL 36312` | All three plans |
+| `450 Ranch Rd, Marfa, TX 79843` | All three plans |
+| `79843` | All three plans (ZIP alone is enough) |
+| `450 Ranch Rd, Marfa` | All three plans (matched by street and city, no ZIP) |
+| `100 Main St Apt 4B, Durango, CO 81301` | All three plans, unit carried to checkout |
+| `3500 Mesa Verde Rd, Kayenta, AZ 86033` | Essentials and Unleashed only |
+| `7 Sawmill Rd, Quincy, CA 95971` | All plans, EasyCare Premium hidden |
+
+Addresses that do not find a plan:
+
+| Type | Expected |
+| --- | --- |
+| `100 Main St Unit 2, Ely, NV 89301` | Not available |
+| `5 Mill Pond Way, Norway, ME 04268` | Not available |
+| `123 Broadway, New York, NY 10006` | Not available |
+| `1234 Market St, Philadelphia, PA 19107` | Not available |
+| `1 Test Rd, Nowhere, KS 99999` | Not available (ZIP not in the sheet) |
+| `1 Test Rd` | Not available, asks for a ZIP code |
+
+From the URL, without using the address field:
+
+- `/store?addressLine1=450%20Ranch%20Rd%2C%20Marfa%2C%20TX%2079843`: coverage found, and the address is removed from the URL.
+- `/store?addressLine1=123%20Broadway%2C%20New%20York%2C%20NY%2010006`: not available.
+
+Other checks:
+
+- Pick Unleashed Max: EasyCare shows as included, not as a paid add-on.
+- Pick EasyCare, then EasyCare+: only one EasyCare tier stays selected.
+- Change plan or add-ons: monthly (promotion), monthly (after promotion) and one-time totals update.
+- Pick a plan, then leave the mouse and keyboard alone for 20 seconds: "Still thinking it over?" appears. Moving the mouse restarts the 20 seconds.
+- Place an order: the confirmation says it is a demo, and the browser's network tab shows no request with the form data.
+- On an existing page with an address lookup, with `store-entry: param`: without `?store=1`, "Check availability" still goes to buy.viasat.com. With `?store=1` it goes to `/store`.
+- In the browser console, the products the store uses have the `ProductView` shape: `sku`, `name`, `price.regular.amount.value`, `price.final.amount.value`, `attributes`.
