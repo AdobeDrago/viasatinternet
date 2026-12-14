@@ -5,9 +5,9 @@
  *   checkCoverage(address) whether a test address is covered, and which plans it gets
  *   placeOrder(cart)       a demo confirmation; nothing is sent anywhere
  *
- * store-mode "mock" (default) reads the DA sheets in /data/mock/. When a sheet is missing or
- * fails to load, the built-in rows below are used, so the store also works before the sheets
- * are authored. store-mode "commerce" reads products from the Catalog Service instead.
+ * store-mode "mock" (default) reads the DA sheets in /data/mock/, the only copy of the mock data.
+ * A sheet that is missing or empty is an error, which the store block shows to the visitor.
+ * store-mode "commerce" reads products from the Catalog Service instead.
  */
 
 import { getConfigValue, getHeaders } from './store-config.js';
@@ -16,64 +16,6 @@ const PRODUCTS_SHEET = '/data/mock/store-products.json';
 const COVERAGE_SHEET = '/data/mock/store-coverage.json';
 const CURRENCY = 'USD';
 
-// Built-in copy of /data/mock/store-products (same columns). Prices from the Plans and Add-ons
-// pages on 2026-12-14. Rows with no price (activation fee, Viasat Voice) are left out until
-// someone supplies one.
-const PRODUCT_COLUMNS = ['sku', 'url_key', 'type', 'name', 'short_description', 'parent_sku', 'billing',
-  'price_regular', 'price_promo', 'promo_months', 'data', 'contract', 'badge', 'includes', 'required',
-  'excluded_regions'];
-const FALLBACK_PRODUCTS = [
-  ['VS-PLAN-ESSENTIALS', 'essentials', 'plan', 'Essentials', 'Reliable internet for lighter data users.', '', 'monthly',
-    '69.99', '39.99', '12', '150 GB high-speed, unlimited standard', '24-month contract', 'Most affordable', '', '', ''],
-  ['VS-PLAN-UNLEASHED', 'unleashed', 'plan', 'Unleashed', 'Faster internet for households who stream.', '', 'monthly',
-    '99.99', '69.99', '12', 'Unlimited high-speed', 'No contract', 'Best value', '', '', ''],
-  ['VS-PLAN-UNLEASHED-MAX', 'unleashed-max', 'plan', 'Unleashed Max', 'Max internet for super users & fully connected homes.', '', 'monthly',
-    '179.99', '109.99', '12', 'Unlimited high-speed, priority network', 'No contract', 'Maximum performance', 'VS-EASYCARE', '', ''],
-  ['VS-FEE-EQUIPMENT', 'equipment-lease', 'fee', 'Equipment lease', '', '', 'monthly',
-    '15.00', '', '', '', '', '', '', 'yes', ''],
-  ['VS-FEE-INSTALL', 'professional-installation', 'fee', 'Professional installation', '', '', 'one_time',
-    '0.00', '', '', '', '', '', '', 'yes', ''],
-  ['VS-CYBERPROTECT', 'cyberprotect', 'addon', 'Viasat CyberProtect', 'Cybersecurity powered by Bitdefender.', '', 'monthly',
-    '6.99', '0.00', '1', '', '', '', '', '', ''],
-  ['VS-EASYCARE-GROUP', 'easycare', 'addon', 'EasyCare', 'Enhanced support options.', '', 'monthly',
-    '', '', '', '', '', '', '', '', ''],
-  ['VS-EASYCARE', 'easycare-basic', 'addon', 'EasyCare', 'Basic support for your service and equipment.', 'VS-EASYCARE-GROUP', 'monthly',
-    '9.99', '0.00', '3', '', '', '', '', '', 'AK, HI'],
-  ['VS-EASYCARE-PLUS', 'easycare-plus', 'addon', 'EasyCare+', 'Adds a dedicated team of tech experts.', 'VS-EASYCARE-GROUP', 'monthly',
-    '14.99', '0.00', '3', '', '', '', '', '', 'AK, HI'],
-  ['VS-EASYCARE-PREMIUM', 'easycare-premium', 'addon', 'EasyCare Premium', 'Adds coverage for your eligible devices.', 'VS-EASYCARE-GROUP', 'monthly',
-    '24.99', '9.99', '3', '', '', '', '', '', 'AK, HI, CA, FL'],
-].map((values) => Object.fromEntries(PRODUCT_COLUMNS.map((column, i) => [column, values[i]])));
-
-// Built-in copy of /data/mock/store-coverage (street, city, region, postal_code, available, plans).
-const COVERAGE_COLUMNS = ['street', 'city', 'region', 'postal_code', 'available', 'plans'];
-const FALLBACK_COVERAGE = [
-  ['100 Main St', 'Ashford', 'AL', '36312', 'yes', ''],
-  ['100 Main St', 'Bigfork', 'MT', '59911', 'yes', ''],
-  ['100 Main St', 'Canyon', 'TX', '79015', 'yes', ''],
-  ['100 Main St Apt 4B', 'Durango', 'CO', '81301', 'yes', ''],
-  ['100 Main St Unit 2', 'Ely', 'NV', '89301', 'no', ''],
-  ['1000 Main St', 'Fairfield', 'IA', '52556', 'yes', ''],
-  ['115 Oak Ridge Rd', 'Galax', 'VA', '24333', 'yes', ''],
-  ['250 Prairie View Ln', 'Hays', 'KS', '67601', 'yes', ''],
-  ['2400 County Road 12', 'Ione', 'WA', '99139', 'yes', ''],
-  ['31 Pine Hollow Dr', 'Jasper', 'AR', '72641', 'yes', ''],
-  ['3500 Mesa Verde Rd', 'Kayenta', 'AZ', '86033', 'yes', 'VS-PLAN-ESSENTIALS, VS-PLAN-UNLEASHED'],
-  ['42 Lakeview Ct', 'Lander', 'WY', '82520', 'yes', ''],
-  ['450 Ranch Rd', 'Marfa', 'TX', '79843', 'yes', ''],
-  ['5 Mill Pond Way', 'Norway', 'ME', '04268', 'no', ''],
-  ['560 Cedar Creek Dr', 'Ozark', 'MO', '65721', 'yes', ''],
-  ['600 Main St', 'Pagosa Springs', 'CO', '81147', 'yes', ''],
-  ['7 Sawmill Rd', 'Quincy', 'CA', '95971', 'yes', ''],
-  ['200 Ridgecrest Dr', 'Bethel', 'AK', '99559', 'yes', ''],
-  ['720 Birch Ave', 'Red Lodge', 'MT', '59068', 'yes', ''],
-  ['8800 Highway 9', 'Salida', 'CO', '81201', 'yes', ''],
-  ['90 River Bend Rd', 'Taos', 'NM', '87571', 'yes', ''],
-  ['123 Broadway', 'New York', 'NY', '10006', 'no', ''],
-  ['1234 Market St', 'Philadelphia', 'PA', '19107', 'no', ''],
-  ['12345 Lake City Way NE', 'Seattle', 'WA', '98125', 'no', ''],
-].map((values) => Object.fromEntries(COVERAGE_COLUMNS.map((column, i) => [column, values[i]])));
-
 const text = (value) => String(value ?? '').trim();
 const list = (value) => text(value).split(',').map((item) => item.trim()).filter(Boolean);
 const money = (value) => ({ amount: { value, currency: CURRENCY } });
@@ -81,17 +23,24 @@ const money = (value) => ({ amount: { value, currency: CURRENCY } });
 const sheetCache = new Map();
 
 /**
- * Loads a sheet's rows once; falls back to the built-in rows when it is missing or empty.
+ * Loads a sheet's rows once per page. Rejects when the sheet is missing, invalid or empty;
+ * a failed load is not cached, so a later call tries again.
  * @param {string} path Sheet JSON path
- * @param {object[]} fallback Built-in rows
  * @returns {Promise<object[]>}
  */
-function loadRows(path, fallback) {
+function loadRows(path) {
   if (!sheetCache.has(path)) {
-    sheetCache.set(path, fetch(`${window.hlx?.codeBasePath || ''}${path}`)
-      .then((resp) => (resp.ok ? resp.json() : {}))
-      .then(({ data } = {}) => (Array.isArray(data) && data.length ? data : fallback))
-      .catch(() => fallback));
+    const rows = fetch(path)
+      .then((resp) => {
+        if (!resp.ok) throw new Error(`store: ${path} returned HTTP ${resp.status}`);
+        return resp.json();
+      })
+      .then(({ data } = {}) => {
+        if (!Array.isArray(data) || !data.length) throw new Error(`store: ${path} has no rows`);
+        return data;
+      });
+    rows.catch(() => sheetCache.delete(path));
+    sheetCache.set(path, rows);
   }
   return sheetCache.get(path);
 }
@@ -215,7 +164,7 @@ async function fetchCommerceProducts(skus) {
  */
 export async function getProducts(skus = []) {
   if (getConfigValue('store-mode') === 'commerce') return fetchCommerceProducts(skus);
-  const products = rowsToProductViews(await loadRows(PRODUCTS_SHEET, FALLBACK_PRODUCTS));
+  const products = rowsToProductViews(await loadRows(PRODUCTS_SHEET));
   return skus.length ? products.filter((product) => skus.includes(product.sku)) : products;
 }
 
@@ -242,7 +191,7 @@ export function findZip(value) {
  *   status: "available", "unavailable", or "need-zip" (no ZIP and no single match)
  */
 export async function checkCoverage({ addressLine1 = '', addressLine2 = '' } = {}) {
-  const rows = await loadRows(COVERAGE_SHEET, FALLBACK_COVERAGE);
+  const rows = await loadRows(COVERAGE_SHEET);
   const zip = findZip(addressLine1);
   const typed = normalize(addressLine1);
   let matches;

@@ -160,8 +160,33 @@ export default async function decorate(block) {
   const coverage = el('div', { class: 'store-coverage', role: 'status' });
   block.append(coverage);
 
+  // the store data could not load (a missing or empty sheet, or no catalog): say so, log why
+  const showUnavailable = (error) => {
+    // eslint-disable-next-line no-console
+    console.error('store: data could not load', error);
+    coverage.replaceChildren(
+      el('p', { class: 'store-coverage-title store-coverage-none' }, 'Store unavailable'),
+      el('p', {}, 'The store is unavailable right now. Please try again later.'),
+    );
+  };
+
   await loadStoreConfig();
-  const products = await getProducts();
+  let products;
+  try {
+    products = await getProducts();
+  } catch (error) {
+    // still move an address out of the URL, kept for this tab so a reload tries again
+    const fromUrl = takeAddressFromUrl();
+    if (fromUrl) {
+      const saved = getCart();
+      saveCart(fromUrl.addressLine1 === saved.lookup?.addressLine1
+        ? { ...saved, lookup: fromUrl } : { lookup: fromUrl, plan: '', addons: [] });
+      addressInput.value = fromUrl.addressLine1;
+      if (unitInput) unitInput.value = fromUrl.addressLine2 || '';
+    }
+    showUnavailable(error);
+    return;
+  }
   const bySku = new Map();
   const groupOf = new Map(); // tier SKU -> SKUs of all tiers in its group
   products.forEach((product) => {
@@ -450,7 +475,14 @@ export default async function decorate(block) {
   };
 
   const lookUp = async (lookup) => {
-    result = await checkCoverage(lookup);
+    try {
+      result = await checkCoverage(lookup);
+    } catch (error) {
+      result = null;
+      renderCoverage();
+      showUnavailable(error);
+      return;
+    }
     const sameAddress = cart.lookup?.addressLine1 === lookup.addressLine1;
     cart = sameAddress ? { ...cart, lookup } : { lookup, plan: '', addons: [] };
     if (result.status !== 'available') {

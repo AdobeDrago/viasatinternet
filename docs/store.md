@@ -142,15 +142,15 @@ Data:
 | VS-FEE-INSTALL | professional-installation | fee | Professional installation | | | one_time | 0.00 | | | | | | | yes | |
 | VS-FEE-ACTIVATION | activation-fee | fee | Activation fee | | | one_time | TBD | | | | | | | yes | |
 | VS-CYBERPROTECT | cyberprotect | addon | Viasat CyberProtect | Cybersecurity powered by Bitdefender. | | monthly | 6.99 | 0.00 | 1 | | | | | | |
-| VS-VOICE | voice | addon | Viasat Voice | Home phone service that works with your Viasat internet. | | monthly | TBD | TBD | 3 | | | | | | |
+| VS-VOICE | voice | addon | Viasat Voice | Home phone service that works with your Viasat internet. | | monthly | 35.00 | 25.00 | 3 | | | | | | |
 | VS-EASYCARE-GROUP | easycare | addon | EasyCare | Enhanced support options. | | monthly | | | | | | | | | |
 | VS-EASYCARE | easycare-basic | addon | EasyCare | Basic support for your service and equipment. | VS-EASYCARE-GROUP | monthly | 9.99 | 0.00 | 3 | | | | | | AK, HI |
 | VS-EASYCARE-PLUS | easycare-plus | addon | EasyCare+ | Adds a dedicated team of tech experts. | VS-EASYCARE-GROUP | monthly | 14.99 | 0.00 | 3 | | | | | | AK, HI |
 | VS-EASYCARE-PREMIUM | easycare-premium | addon | EasyCare Premium | Adds coverage for your eligible devices. | VS-EASYCARE-GROUP | monthly | 24.99 | 9.99 | 3 | | | | | | AK, HI, CA, FL |
 
-TBD values are not on the site. The pages say an activation fee "may be charged" with no amount, and Voice gives $10/mo off for 3 months with no base price. A row without a number in `price_regular` is skipped, so the activation fee and Voice don't appear until they are priced.
+The activation fee is TBD: every page says a one-time activation fee "may be charged at the time of sale" but none gives an amount, so it needs an answer from Viasat. A row without a number in `price_regular` is skipped, so the store shows no activation fee until it is priced. Voice is $35/mo. with $10/mo. off for the first 3 months, from the Voice page (`/satellite-internet/add-ons/voip/`).
 
-Until the sheets are authored in DA, `scripts/store-data.js` uses a built-in copy of the products and coverage tables in this document (without the two TBD rows). A sheet that exists and has rows replaces its built-in copy.
+The DA sheets are the only copy of the mock data; the code has none. If a sheet is missing, fails to load or has no rows, the store shows "Store unavailable" in place of the coverage result and plans, and logs the reason in the browser console. The tables in this document record what the sheets held when this was written.
 
 What `getProducts()` returns for one plan (abridged):
 
@@ -288,3 +288,4 @@ Other checks:
 - Place an order: the confirmation says it is a demo, and the browser's network tab shows no request with the form data.
 - On an existing page with an address lookup, with `store-entry: param`: without `?store=1`, "Check availability" still goes to buy.viasat.com. With `?store=1` it goes to `/store`.
 - In the browser console, the products the store uses have the `ProductView` shape: `sku`, `name`, `price.regular.amount.value`, `price.final.amount.value`, `attributes`.
+- Rename a sheet, or empty it, and preview: the store shows "Store unavailable" and the console says which sheet failed. Put it back afterwards.

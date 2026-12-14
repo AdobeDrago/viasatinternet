@@ -76,6 +76,12 @@ Feature: Simulated store
     Then no EasyCare tier is offered
     And the summary does not list EasyCare as included
 
+  Scenario: Store data cannot load
+    Given the products or coverage sheet is missing or empty
+    When I open the store page and enter an address
+    Then I see "Store unavailable" instead of the coverage result and plans
+    And the reason is logged in the browser console
+
   Scenario: Checkout and demo confirmation
     Given a covered address and a picked plan
     When I fill in my name, email, phone and an installation date
