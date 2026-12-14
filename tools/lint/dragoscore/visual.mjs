@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 import {
-  live, preview, routes, sizes,
+  live, preview, routes, routeUrl, sizes,
 } from './browser.mjs';
 
 const threshold = 0.1;
@@ -93,7 +93,7 @@ export async function saveCapture(page, base, route, size, output) {
       timeout: 30000,
     });
   } catch (error) {
-    process.stderr.write(`Could not capture ${base}${route} (${viewport}): ${error.message}\n`);
+    process.stderr.write(`Could not capture ${routeUrl(base, route)} (${viewport}): ${error.message}\n`);
     await writeFile(`${path}.error.txt`, error.message);
   }
 }
@@ -114,7 +114,7 @@ async function writeReports(output, audit, comparisons) {
     const links = c.unavailable ? '<td colspan="3">See audit.json or the capture error in the archive</td>'
       : `<td><a href="live/${c.file}">Live</a></td><td><a href="preview/${c.file}">Preview</a></td><td><a href="diff/${c.file}">Diff</a></td>`;
     const percent = c.unavailable ? 'Unavailable' : `${c.changedPercent.toFixed(2)}%`;
-    return `<tr><td>${c.route}</td><td>${c.viewport}</td><td>${percent}</td>${links}</tr>`;
+    return `<tr><td>${c.route}<br><a href="${c.liveUrl}">Live page</a> · <a href="${c.previewUrl}">EDS preview</a></td><td>${c.viewport}</td><td>${percent}</td>${links}</tr>`;
   });
   await writeFile(join(output, 'index.html'), `<!doctype html><html lang="en"><meta charset="utf-8">
 <title>Viasat visual comparisons</title><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -127,11 +127,12 @@ async function writeReports(output, audit, comparisons) {
       '## Visual comparison', '',
       `${comparisons.filter((c) => !c.unavailable).length}/${comparisons.length} comparisons completed across ${routes.length} routes. Desktop uses 1440 × 900 and mobile uses 390 × 844.`,
       method, 'These measurements are reported separately from the badge score.', '',
-      '| Route | Desktop pixels changed | Mobile pixels changed |', '| --- | ---: | ---: |',
+      '| Route | Pages | Desktop pixels changed | Mobile pixels changed |', '| --- | --- | ---: | ---: |',
       ...routes.map((route) => {
-        const values = comparisons.filter((c) => c.route === route)
-          .map((c) => (c.unavailable ? 'Unavailable' : `${c.changedPercent.toFixed(2)}%`));
-        return `| ${route} | ${values[0]} | ${values[1]} |`;
+        const pairs = comparisons.filter((c) => c.route === route);
+        const values = pairs.map((c) => (c.unavailable ? 'Unavailable' : `${c.changedPercent.toFixed(2)}%`));
+        const links = `[Live](${pairs[0].liveUrl}) · [EDS](${pairs[0].previewUrl})`;
+        return `| ${route} | ${links} | ${values[0]} | ${values[1]} |`;
       }),
       '',
     ];
@@ -152,7 +153,9 @@ async function main() {
   for (let i = 0; i < pairs.length; i += 1) {
     const { route, viewport } = pairs[i];
     const file = filename(route, viewport);
-    const pair = { route, viewport, file };
+    const pair = {
+      route, viewport, file, liveUrl: routeUrl(live, route), previewUrl: routeUrl(preview, route),
+    };
     let images;
     try {
       images = await Promise.all([

@@ -11,6 +11,11 @@ export const preview = 'https://main--viasatinternet--adobedrago.aem.page';
 export const live = 'https://www.viasatinternet.com';
 export const sizes = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } };
 
+// The manifest uses EDS paths. Live Viasat uses directory-style URLs for interior pages.
+export function routeUrl(base, route) {
+  return base + (base === live && route !== '/' ? `${route}/` : route);
+}
+
 // This function runs in Chromium on both sites.
 function snapshot() {
   const main = document.querySelector('main, [role="main"]');
@@ -22,6 +27,7 @@ function snapshot() {
   const links = [...document.querySelectorAll('main a[href], header nav a[href], footer a[href]')];
   const styles = [...document.querySelectorAll('link[rel="stylesheet"]')].map((el) => new URL(el.href).pathname);
   return {
+    loadMs: window.performance.getEntriesByType('navigation')[0]?.loadEventEnd || null,
     text: main.innerText,
     headings: headings.map((el) => el.innerText),
     h1: title?.innerText || '',
@@ -87,13 +93,13 @@ async function keyboardChecks(page, route) {
 class PageUnavailable extends Error {}
 
 async function loadPage(page, base, route) {
-  const url = base + route;
+  const url = routeUrl(base, route);
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   const final = new URL(page.url());
   const expected = new URL(url);
   if (!response?.ok() || final.hostname.replace(/^www\./, '') !== expected.hostname.replace(/^www\./, '')
     || (final.pathname.replace(/\/$/, '') || '/') !== route) {
-    throw new PageUnavailable(`Expected ${url}, received ${response?.status()} at ${final.href}`);
+    throw new PageUnavailable(`HTTP ${response?.status() ?? 'unknown'} | requested ${url} | final ${final.href}`);
   }
   await page.locator('main, [role="main"]').first().waitFor({ timeout: 15000 });
   if (base === preview) {

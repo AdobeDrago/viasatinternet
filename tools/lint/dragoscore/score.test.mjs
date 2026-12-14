@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routes } from './browser.mjs';
 import buildReport from './run.mjs';
-import { comparePage } from './score.mjs';
+import { comparePage, enabledDragoPlugins, performanceBudgetCheck } from './score.mjs';
 import renderSummary from './summary.mjs';
 
 function sample() {
@@ -29,6 +29,32 @@ function observations() {
   }));
 }
 
+test('Drago declaration requires an enabled plugin rather than a mention', () => {
+  assert.deepEqual(enabledDragoPlugins({
+    note: 'drago',
+    enabledPlugins: { 'drago@tools': false, 'other@drago-marketplace': true },
+  }), []);
+  assert.deepEqual(enabledDragoPlugins({ enabledPlugins: { 'drago@tools': true } }), ['drago@tools']);
+});
+
+test('budget credit uses the measured route pairs and the limits for each viewport', () => {
+  const budget = { desktopMs: 500, mobileMs: 800 };
+  const pair = (desktopMs, mobileMs) => ({
+    candidate: { loadMs: desktopMs }, mobile: { loadMs: mobileMs },
+  });
+  const rate = (...pages) => performanceBudgetCheck(pages, budget).rating;
+  assert.equal(performanceBudgetCheck([pair(100, 100)], undefined).rating, 0);
+  const invalid = performanceBudgetCheck([], { desktopMs: -2 });
+  assert.equal(invalid.rating, 0);
+  assert.match(invalid.evidence[0], /load-budget.json/);
+  assert.equal(rate(pair(null, 500), pair(100, 0)), 0);
+  assert.equal(rate(pair(200, 700), pair(200, null)), 1);
+  assert.equal(rate(pair(501, 800), pair(500, 801)), 2);
+  assert.equal(rate(pair(500, 801), pair(499, 800)), 3);
+  assert.equal(rate(pair(501, 800), pair(499, 800)), 3);
+  assert.equal(rate(pair(500, 800), pair(499, 799)), 4);
+});
+
 test('editorial comparison normalizes headings, counts duplicates once per occurrence and compares unique trigrams', () => {
   const reference = { ...sample(), headings: ['Plans', 'PLANS', 'Viasat   Voice'], text: 'a b c a b c' };
   const preview = { ...sample(), headings: ['plans', 'Viasat Voice'], text: 'A B C' };
@@ -45,12 +71,22 @@ test('a missing or duplicate route cannot produce a score', () => {
   assert.throws(() => buildReport('.', pages, true, {}), /13 root routes/);
 });
 
+test('two preview libraries still earn a single availability level and retain both observations', () => {
+  const libraries = ['/library/blocks.json', '/tools/sidekick/library/blocks.json']
+    .map((url) => ({ url, status: 200, entries: 2 }));
+  const report = buildReport('.', observations(), true, { commit: 'feedcafe' }, { blocks: libraries });
+  assert.deepEqual(report.blockLibraries, libraries);
+  assert.equal(report.categories[1].checks[3].rating, 1);
+  assert.ok(report.categories[1].checks[3].evidence[0].includes(libraries[1].url));
+});
+
 test('run summary shows the score, evidence and route comparisons from this audit', () => {
-  const report = buildReport('.', observations(), true, { commit: '0123456789abcdef' });
+  const report = buildReport('.', observations(), true, { commit: '0123456789abcdef', scorerCommit: 'feedcafe' });
   const summary = renderSummary(report);
   assert.equal(report.badgeMessage, `${Math.round(report.score)}/100`);
   assert.ok(summary.includes(`## DragoScore ${report.score}/100`));
   assert.ok(summary.includes('main@0123456789ab'));
+  assert.ok(summary.includes('/blob/feedcafe/tools/lint/dragoscore/EVIDENCE.md'));
   assert.ok(summary.includes(`| EDS capability | ${report.edsCapability} | 90 |`));
   report.categories.forEach(({
     name, points, weight, checks,
@@ -61,7 +97,7 @@ test('run summary shows the score, evidence and route comparisons from this audi
       check.evidence.forEach((item) => assert.ok(summary.includes(item)));
     });
   });
-  assert.ok(summary.includes('| DA block library insertion | 0/4 | No verified evidence |'));
+  assert.ok(summary.includes('| DA block library availability and insertion | 0/4 | No verified evidence |'));
   routes.forEach((route) => assert.ok(summary.includes(`| \`${route}\` | 2/2 | 4/4 |`)));
   assert.ok(summary.includes('| **Compared routes** | 26/26 | 52/52 |'));
 });

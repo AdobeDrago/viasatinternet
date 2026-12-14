@@ -9,6 +9,7 @@ import { chromium } from 'playwright-core';
 import {
   inspectRoute, live, preview, routes, sizes,
 } from './browser.mjs';
+import { inspectLibraries } from './library.mjs';
 import { comparePage, scoreAudit } from './score.mjs';
 import renderSummary from './summary.mjs';
 import { saveCapture } from './visual.mjs';
@@ -17,14 +18,14 @@ function compact({ text, headings, ...observations }) {
   return observations;
 }
 
-export default function buildReport(root, observations, qualityPassed, provenance) {
+export default function buildReport(root, observations, qualityPassed, provenance, libraries = {}) {
   if (observations.length !== routes.length || observations.some((p, i) => p.route !== routes[i])) {
     throw Error('Expected a preview audit for each of the 13 root routes');
   }
   const pages = observations.map((p) => ({
     ...p, editorial: p.reference ? comparePage(p.reference, p.candidate) : null,
   }));
-  const score = scoreAudit(root, pages, qualityPassed);
+  const score = scoreAudit(root, pages, qualityPassed, libraries);
   if (!Number.isFinite(score.score) || score.score < 0 || score.score > score.scoreMaximum) throw Error('Invalid score');
   return {
     rubric: 'Viasat automated DragoScore v1',
@@ -33,6 +34,8 @@ export default function buildReport(root, observations, qualityPassed, provenanc
     ...provenance,
     reference: live,
     preview,
+    blockLibraries: libraries.blocks || [],
+    templateLibraries: libraries.templates || [],
     viewports: sizes,
     ...score,
     routes: pages.map((p) => ({
@@ -75,6 +78,7 @@ async function main() {
   try {
     const context = await browser.newContext();
     await verifyRuntime(context.request, runtimeSha256);
+    const libraries = await inspectLibraries(context);
     const pages = [];
     const failures = {};
     // Limit load on the live and preview sites to one route pair at a time.
@@ -102,6 +106,7 @@ async function main() {
     await verifyRuntime(context.request, runtimeSha256);
     const provenance = {
       commit,
+      scorerCommit: process.env.GITHUB_SHA,
       runtimeSha256,
       chromium: browser.version(),
       qualityCheckPassed: lint.status === 0,
@@ -117,7 +122,7 @@ async function main() {
     }
     const missed = Object.keys(failures);
     if (missed.length) throw Error(`Incomplete site audit. Missing routes: ${missed.join(', ')}`);
-    const report = buildReport(root, pages, lint.status === 0, provenance);
+    const report = buildReport(root, pages, lint.status === 0, provenance, libraries);
     // A failed or interrupted audit must leave an existing result intact.
     const temp = `${output}.${process.pid}.tmp`;
     writeFileSync(temp, `${JSON.stringify(report, null, 2)}\n`);
