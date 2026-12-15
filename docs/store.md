@@ -8,7 +8,7 @@ The store is a demo. Plans, prices, test addresses and coverage come from mock d
 
 1. The visitor reaches `/store` in one of two ways:
    - Types an address into the store's own address field and presses "Check availability". The field is the site's shared address-lookup form (`scripts/address-lookup.js`), pointed at the store page itself, so it reloads the page as `/store?addressLine1=…`.
-   - Arrives from the site's address lookup with the address in the URL: `/store?addressLine1=…&addressLine2=…`. Whether the lookup on existing pages sends visitors to `/store` is set by `store-entry` in the config (section 2).
+   - Arrives from the site's address lookup with the address in the URL: `/store?addressLine1=…&addressLine2=…`. When the visitor picked an address suggestion (PR #65), `addressLine1` holds only the street and the rest comes as `municipality`, `region` and `postalCode`; the store joins them back into one address. Whether the lookup on existing pages sends visitors to `/store` is set by `store-entry` in the config (section 2).
 2. The store copies the address into the session cart (`sessionStorage`) and removes it from the URL.
 3. The store finds the address in the mock coverage sheet:
    - A 5-digit ZIP in the address is matched against `postal_code`.
@@ -33,7 +33,7 @@ With the POC setting (`store-entry: param`), existing pages keep today's behavio
 | `scripts/store-data.js` | The only place that reads data: `getProducts(skus)`, `checkCoverage(address)`, `placeOrder(cart)`. In mock mode it reads the `/data/mock/` sheets and returns `ProductView` objects. |
 | `scripts/store-cart.js` | Session cart (selection, address) and the idle timer |
 | `scripts/placeholders.js` | The boilerplate's `fetchPlaceholders()`, unchanged. The store reads all its text through it (section 3, "Store text"). |
-| `scripts/address-lookup.js` | Unchanged, except reading `store-entry` and replacing the authored destination with `/store` when it applies |
+| `scripts/address-lookup.js` | Unchanged, except reading `store-entry` and replacing the authored destination with `/store` when it applies. That happens on the form's first focus, before its submit handler runs, so the handler stays as on main and merges cleanly with the address suggestions in PR #65. |
 
 The Commerce drop-ins (`@dropins/*`) are not installed. They are copied into `scripts/__dropins__` by an npm install step, which this project does not have, and the cart and checkout drop-ins need a real Commerce backend.
 

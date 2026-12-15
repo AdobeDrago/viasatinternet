@@ -17,7 +17,10 @@ import {
  * Every visible text comes from the DA placeholders sheet (/placeholders), keys in TEXT_KEYS.
  */
 
-const ADDRESS_PARAMS = ['addressLine1', 'addressLine2', 'countryCode'];
+// addressLine1 holds the whole typed address, or only the street when an address suggestion
+// was picked; then the city, state and ZIP come as municipality, region and postalCode
+const PLACE_PARAMS = ['municipality', 'region', 'postalCode'];
+const ADDRESS_PARAMS = ['addressLine1', 'addressLine2', 'countryCode', ...PLACE_PARAMS];
 const usd = (value) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const finalPrice = (product) => product?.price?.final?.amount?.value ?? 0;
 const regularPrice = (product) => product?.price?.regular?.amount?.value ?? 0;
@@ -191,9 +194,12 @@ function tomorrow() {
 /** Reads the address passed in the URL by an address lookup and removes it from the URL. */
 function takeAddressFromUrl() {
   const url = new URL(window.location.href);
-  const addressLine1 = (url.searchParams.get('addressLine1') || '').trim();
-  const addressLine2 = (url.searchParams.get('addressLine2') || '').trim();
-  if (!ADDRESS_PARAMS.some((param) => url.searchParams.has(param))) return null;
+  const read = (name) => (url.searchParams.get(name) || '').trim();
+  const [municipality, region, postalCode] = PLACE_PARAMS.map(read);
+  const regionZip = [region, postalCode].filter(Boolean).join(' ');
+  const addressLine1 = [read('addressLine1'), municipality, regionZip].filter(Boolean).join(', ');
+  const addressLine2 = read('addressLine2');
+  if (!ADDRESS_PARAMS.some((name) => url.searchParams.has(name))) return null;
   ADDRESS_PARAMS.forEach((param) => url.searchParams.delete(param));
   window.history.replaceState(window.history.state, '', url.href);
   return addressLine1 ? { addressLine1, addressLine2 } : null;

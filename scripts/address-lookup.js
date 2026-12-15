@@ -15,9 +15,11 @@ import { loadCSS } from './aem.js';
 
 const BUY_VIASAT_HOST = 'buy.viasat.com';
 const REQUIRED_MESSAGE = 'Enter your address';
-const STORE_PATH = '/store';
 
 let formCount = 0;
+
+// simulated store (docs/store.md)
+const STORE_PATH = '/store';
 let storeConfigPromise;
 
 /**
@@ -114,13 +116,34 @@ export function buildAddressForm(link, options = {}) {
   loadCSS(`${window.hlx.codeBasePath}/styles/address-lookup.css`);
   formCount += 1;
   const idPrefix = `address-lookup-${formCount}`;
-  const destination = link.href;
+  let destination = link.href;
   const target = options.target || link.getAttribute('target') || '';
 
   const form = document.createElement('form');
   form.className = 'address-lookup-form';
   form.noValidate = true;
   form.dataset.destination = destination;
+
+  // Simulated store: store-entry may send buy.viasat.com lookups to /store. Resolved on first
+  // focus, so the submit handler below reads the final destination; a submit that comes first
+  // waits for it and is sent again.
+  let routed = null;
+  let settled = false;
+  const route = () => {
+    routed = routed || resolveDestination(link.href).then((resolved) => {
+      destination = resolved;
+      form.dataset.destination = resolved;
+      settled = true;
+    });
+    return routed;
+  };
+  form.addEventListener('focusin', route, { once: true });
+  form.addEventListener('submit', (e) => {
+    if (settled) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    route().then(() => form.requestSubmit(e.submitter));
+  });
   if (target) form.dataset.target = target;
 
   const fields = document.createElement('div');
@@ -166,10 +189,7 @@ export function buildAddressForm(link, options = {}) {
     if (address.input.value.trim()) showError(false);
   });
 
-  // read the store config while the visitor types, so submitting doesn't wait for it
-  form.addEventListener('focusin', () => resolveDestination(destination), { once: true });
-
-  form.addEventListener('submit', async (e) => {
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
     const addressLine1 = address.input.value.trim();
     if (!addressLine1) {
@@ -178,7 +198,7 @@ export function buildAddressForm(link, options = {}) {
       return;
     }
     showError(false);
-    const url = buildLookupUrl(await resolveDestination(destination), addressLine1, unit ? unit.input.value.trim() : '');
+    const url = buildLookupUrl(destination, addressLine1, unit ? unit.input.value.trim() : '');
     if (resolveTarget(url, target) === '_blank') {
       window.open(url.href, '_blank', 'noopener');
     } else {

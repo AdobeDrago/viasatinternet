@@ -125,6 +125,12 @@ Feature: Simulated store
     Then no EasyCare tier is offered
     And the summary does not list EasyCare as included
 
+  Scenario: An address picked from the suggestions
+    Given the address suggestions from PR #65
+    When I type "450 Ran" into the store's address field, pick "450 Ranch Rd, Marfa, TX, 79843" and submit
+    Then I see "Please confirm your address" with 450 Ranch Rd, Marfa, TX 79843
+    And the URL is /store with no address in it
+
   Scenario: Store text comes from the placeholders sheet
     Given the placeholders sheet's "store-plans-heading" says "Pick a plan"
     When I check a covered address
