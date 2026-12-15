@@ -39,6 +39,9 @@ const FALLBACK = [
   ['720 Birch Ave', 'Red Lodge', 'MT', '59068'],
   ['8800 Highway 9', 'Salida', 'CO', '81201'],
   ['90 River Bend Rd', 'Taos', 'NM', '87571'],
+  ['123 Broadway', 'New York', 'NY', '10006'],
+  ['1234 Market St', 'Philadelphia', 'PA', '19107'],
+  ['12345 Lake City Way NE', 'Seattle', 'WA', '98125'],
 ];
 
 const toSuggestion = (street, municipality, region, postalCode, country = 'USA', text = '') => ({
@@ -83,23 +86,37 @@ function loadAddresses() {
 const normalize = (s) => s.toLowerCase().replace(/[.,#]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /**
- * Returns up to 5 addresses matching the typed text, best matches first:
- * addresses that start with the text, then addresses containing every typed word.
+ * Whether the typed words match the address like an address service: every typed word starts a
+ * word of the address, in order. Typing a number first anchors it to the house number.
+ * "90 r" matches "90 River Bend Rd" but not "2400 County Road 12"; "main" matches the Main St
+ * addresses and "ranch" matches "450 Ranch Rd", but letters inside a word ("ain") don't match.
+ */
+function matches(typed, address) {
+  const anchored = /^\d/.test(typed[0]);
+  if (anchored && !address[0].startsWith(typed[0])) return false;
+  let i = anchored ? 1 : 0;
+  return typed.slice(anchored ? 1 : 0).every((word) => {
+    while (i < address.length && !address[i].startsWith(word)) i += 1;
+    i += 1;
+    return i <= address.length;
+  });
+}
+
+/**
+ * Returns up to 5 addresses matching the typed text (see matches), exact house numbers first:
+ * "100 main" lists the 100 Main St addresses before 1000 Main St.
  * @param {string} query Text typed into the address field
  * @returns {Promise<object[]>} Suggestions in the live service's shape
  */
 export default async function getSuggestions(query) {
   const q = normalize(query || '');
   if (!q) return [];
-  const words = q.split(' ');
+  const typed = q.split(' ');
   const addresses = await loadAddresses();
-  const scored = addresses
-    .map((address) => {
-      const text = normalize(address.text);
-      if (text.startsWith(q)) return { address, score: 0 };
-      return { address, score: words.every((w) => text.includes(w)) ? 1 : -1 };
-    })
-    .filter(({ score }) => score >= 0)
-    .sort((a, b) => a.score - b.score);
-  return scored.slice(0, MAX_RESULTS).map(({ address }) => address);
+  return addresses
+    .map((address) => ({ address, words: normalize(address.text).split(' ') }))
+    .filter(({ words }) => matches(typed, words))
+    .sort((a, b) => Number(b.words[0] === typed[0]) - Number(a.words[0] === typed[0]))
+    .slice(0, MAX_RESULTS)
+    .map(({ address }) => address);
 }

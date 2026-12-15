@@ -4,7 +4,8 @@
  *
  * The authored link is the contract: its href is the destination, its text the submit label.
  *
- * Address suggestions (WAI-ARIA combobox with a listbox popup): from 3 typed characters the
+ * Address suggestions (WAI-ARIA combobox with a listbox popup): from 3 typed characters (a space
+ * counts, so "90 " searches) the
  * address field lists up to 5 matches from scripts/address-suggestions.js (mock data now, a
  * real address service later). Mouse, touch and keyboard (arrows, Enter, Escape) can pick one.
  *
@@ -119,15 +120,27 @@ function addSuggestions(input, idPrefix) {
 
   const announce = (text) => { status.textContent = text; };
 
-  // open upwards when the list doesn't fit below the field but fits better above it
-  // (e.g. the hero form near the bottom of the screen)
+  // Picks the list's side once, when it opens, and keeps it until it closes (so it doesn't
+  // jump while typing): below the field if it fits there, else on the side with more room.
+  // Room above starts under the fixed header (menu, address bar, offer strip) so the list never
+  // slides under it; the list's max-height is capped to the room on its side.
+  const GAP = 8;
+  const headerBottom = () => {
+    const header = document.querySelector('header');
+    if (!header || header.contains(input)) return 0;
+    return [header, ...header.querySelectorAll('nav, .nav-sticky-bar')]
+      .filter((el) => getComputedStyle(el).visibility !== 'hidden')
+      .reduce((bottom, el) => Math.max(bottom, el.getBoundingClientRect().bottom), 0);
+  };
   const place = () => {
-    if (list.hidden) return;
     list.classList.remove('address-lookup-suggestions-above');
+    list.style.maxHeight = '';
     const field = input.getBoundingClientRect();
-    const below = window.innerHeight - field.bottom;
-    const above = field.top;
-    if (list.offsetHeight > below && above > below) list.classList.add('address-lookup-suggestions-above');
+    const below = window.innerHeight - field.bottom - GAP;
+    const above = field.top - Math.max(headerBottom(), 0) - GAP;
+    const up = list.offsetHeight > below && above > below;
+    list.classList.toggle('address-lookup-suggestions-above', up);
+    list.style.maxHeight = `${Math.max(Math.floor(up ? above : below), 120)}px`;
   };
 
   const setActive = (index) => {
@@ -195,14 +208,16 @@ function addSuggestions(input, idPrefix) {
       list.replaceChildren(empty);
       announce(NO_RESULTS_MESSAGE);
     }
+    const opening = list.hidden;
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
-    place();
+    if (opening) place();
   };
 
   input.addEventListener('input', () => {
     picked = null;
-    const query = input.value.trim();
+    // count a typed space, so "90 " (two characters and a space) already searches
+    const query = input.value.trimStart();
     if (query.length < MIN_QUERY_LENGTH) {
       close();
       announce('');
@@ -264,8 +279,6 @@ function addSuggestions(input, idPrefix) {
   });
 
   input.addEventListener('blur', () => close());
-  window.addEventListener('scroll', place, { passive: true });
-  window.addEventListener('resize', place);
 
   return {
     picked: () => (picked && input.value === suggestionLabel(picked) ? picked : null),
