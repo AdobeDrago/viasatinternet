@@ -249,6 +249,25 @@ Fill in the `commerce-*` and `headers` values in the site config and set `store-
 | Matching a typed address against test addresses, and the "Please confirm your address" step | A real address service with suggestions and a standardized (recommended) address | The confirmation step stays; only its recommended address comes from the service. The store's own address field can then be replaced by the site's address lookup. |
 | `sessionStorage` cart in `scripts/store-cart.js` | Cart drop-in (`@dropins/storefront-cart`) on `commerce-core-endpoint` | Needs the drop-ins installed. The idle notice keeps working the same way. |
 | `placeOrder()` shows a confirmation and sends nothing | Checkout drop-in or Viasat's order system | Payment and order placement need their own ticket and a privacy review |
+| No broadband labels | One FCC Broadband Consumer Label per plan, from Viasat's systems | Required by law wherever a plan is sold, so a real store needs it before launch. See below. |
+
+### Broadband labels
+
+Since 2024 the FCC has required internet providers to show a Broadband Consumer Label for each plan wherever the plan is sold, including the checkout. buy.viasat.com shows one per plan with a "View Broadband facts" link on each plan card. The demo has none, because it sells nothing and says so.
+
+Each label shows:
+
+- the monthly price, and the price after any promotion
+- the contract term
+- monthly fees: government taxes, the Administrative Cost Recovery Fee ($3.49) and the lease ($15/mo.)
+- one-time fees: the lifetime lease ($250, in place of the monthly lease), installation ($0 to $500) and the early termination fee
+- typical download and upload speeds and latency
+- the data policy, with links to the network management and privacy policies
+- a unique label ID
+
+Labels depend on the address as well as the plan: the Unlimited Bronze, Silver and Gold 12 plans in Marfa, TX have their own labels. So they should come from Viasat's systems with the plan list, not be authored in DA. In Commerce they are usually a content fragment or a set of attributes per product.
+
+The demo already uses the labels for what a customer pays: the admin fee and the monthly lease. It leaves out the early termination fee, which is charged only on cancelling ($15 for each month left on Essentials and the Unlimited 12 plans, $0 on Unleashed and Unleashed Max), and the speeds, which the store does not show.
 
 ## 5. How to test
 
