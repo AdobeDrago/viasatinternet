@@ -6,7 +6,11 @@
  */
 
 const CART_KEY = 'viasat-store-cart';
-const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'];
+// input, change and focusin also count: autofill and the native date picker send no key or
+// pointer events to the page
+const ACTIVITY_EVENTS = [
+  'pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel', 'input', 'change', 'focusin',
+];
 
 const EMPTY = () => ({ address: null, plan: '', addons: [] });
 
@@ -41,7 +45,7 @@ export function clearCart() {
 }
 
 /**
- * Calls onIdle once after `delayMs` without pointer, key, scroll or touch activity.
+ * Calls onIdle once after `delayMs` without pointer, key, scroll, touch or form activity.
  * Any activity restarts the wait. Returns a function that stops the timer.
  * @param {number} delayMs Idle time in milliseconds
  * @param {() => void} onIdle Called once when the visitor has been idle

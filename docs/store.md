@@ -6,13 +6,15 @@ The store is a demo. Plans, prices, test addresses and coverage come from mock d
 
 ## 1. How the simulated store works
 
-1. The visitor reaches `/store` in one of two ways:
+1. The visitor reaches `/store` in one of three ways:
    - Types an address into the store's own address field and presses "Check availability". The field is the site's shared address-lookup form (`scripts/address-lookup.js`), pointed at the store page itself, so it reloads the page as `/store?addressLine1=…`.
    - Arrives from the site's address lookup with the address in the URL: `/store?addressLine1=…&addressLine2=…`. When the visitor picked an address suggestion (PR #65), `addressLine1` holds only the street and the rest comes as `municipality`, `region` and `postalCode`; the store joins them back into one address. Whether the lookup on existing pages sends visitors to `/store` is set by `store-entry` in the config (section 2).
+   - Clicks a link to buy.viasat.com, such as a plan button on the Plans page ("Get Viasat Unleashed Max"), when `store-entry` allows it. The link opens `/store?plan=unleashed-max`: the plan named in the link text, or the `plan` parameter on the authored link (URL key or SKU), which wins. The store keeps the plan for the tab and selects it once an address offers it. A link that names no plan ("Check availability") opens `/store` without one.
 2. The store copies the address into the session cart (`sessionStorage`) and removes it from the URL.
 3. The store finds the address in the mock coverage sheet:
-   - A 5-digit ZIP in the address is matched against `postal_code`.
-   - With no ZIP, the street and city are matched against `street` and `city`.
+   - The store corrects the address the way an address-validation service such as USPS would, against the sheet: a misspelled street ("450 Rnach Rd") or a different way of writing it ("Road" for "Rd") still matches when the house number is the same, a wrong or missing ZIP is fixed when the street and city match, a missing unit still finds the building, and ZIP+4 is added from the `zip4` column.
+   - ZIP first: a ZIP alone ("79843") fills in its city and state from the sheet ("Marfa, TX 79843") and asks for the street, with the cursor in front of it. A ZIP not in the sheet is not available. No paid ZIP service is needed for the demo; a real one would replace the sheet (section 4).
+   - A different house number is a different address and is not matched.
    - Found (available or not): "Please confirm your address" first, like buy.viasat.com. It offers the address from the sheet as "Recommended" and what was typed as "Original"; when they are the same, it shows the one address. Continue with Recommended uses the sheet's address, which also replaces the typed text in the address field. Continue with Original says that address isn't available in this demo, since only sheet addresses have coverage. "Edit my address" returns to the field. A confirmed address isn't asked about again in the same tab.
    - Then, if available: "Coverage found" and the plans for that address. If not: a "not available at this address" message.
    - Not found: a "not available" message without the confirmation. With no ZIP and no match, the message asks the visitor to include their ZIP code.
@@ -20,9 +22,9 @@ The store is a demo. Plans, prices, test addresses and coverage come from mock d
 5. The order summary updates on every change: monthly total during the promotion, monthly total after it, and one-time total.
 6. Checkout on the same page: contact details, service address (pre-filled from the matched test address), preferred installation date, order summary.
 7. "Place order" shows a confirmation that says this is a demo. Nothing is sent anywhere. The session cart is cleared.
-8. After a plan is picked, 20 seconds with no mouse, key, scroll or touch activity shows "Still thinking it over?". It can be dismissed; its button scrolls to checkout with the plan and add-ons still selected. The cart lasts only while the tab is open.
+8. After a plan is picked, 45 seconds with no mouse, key, scroll, touch or form activity (typing, autofill, the date picker) shows "Still thinking it over?". It can be dismissed; its button scrolls to checkout with the plan and add-ons still selected. The cart lasts only while the tab is open.
 
-With the POC setting (`store-entry: param`), existing pages keep today's behavior: the lookup hands off to buy.viasat.com unless the page URL has `?store=1`. The address lookup's checks against the live site (issue #34 and the EMA gap analysis) keep working, and a demo can still start from any page.
+`store-entry` is the site-wide switch for the demo. With the POC setting (`param`), existing pages keep today's behavior: links and lookups go to buy.viasat.com unless the visitor opened the site with `?store=1`. That is kept for the browser tab, so the demo can be shown across pages; `?store=0` ends it. With `off`, everything goes to buy.viasat.com and `/store` can still be opened directly to show the demo. The address lookup's checks against the live site (issue #34 and the EMA gap analysis) keep working, and a demo can still start from any page.
 
 ### Code
 
@@ -33,7 +35,9 @@ With the POC setting (`store-entry: param`), existing pages keep today's behavio
 | `scripts/store-data.js` | The only place that reads data: `getProducts(skus)`, `checkCoverage(address)`, `placeOrder(cart)`. In mock mode it reads the `/data/mock/` sheets and returns `ProductView` objects. |
 | `scripts/store-cart.js` | Session cart (selection, address) and the idle timer |
 | `scripts/placeholders.js` | The boilerplate's `fetchPlaceholders()`, unchanged. The store reads all its text through it (section 3, "Store text"). |
-| `scripts/address-lookup.js` | Unchanged, except reading `store-entry` and replacing the authored destination with `/store` when it applies. That happens on the form's first focus, before its submit handler runs, so the handler stays as on main and merges cleanly with the address suggestions in PR #65. |
+| `scripts/store-entry.js` | The switch: `storeDestination()` decides whether a buy.viasat.com link or lookup goes to `/store`, and `routeStoreLinks()` (loaded by `scripts/scripts.js` in the lazy phase) handles link clicks. It reads the config and the plans only when such a link is clicked. |
+| `scripts/address-lookup.js` | Unchanged, except asking `scripts/store-entry.js` for the destination. That happens on the form's first focus, before its submit handler runs, so the handler stays as on main and merges cleanly with the address suggestions in PR #65. |
+| `blocks/header/header.js` | Page metadata `Lookup: off` hides the address bar under the header, as `Offers: off` already hides the offers strip. The `/store` page sets both, since it has its own address field. |
 
 The Commerce drop-ins (`@dropins/*`) are not installed. They are copied into `scripts/__dropins__` by an npm install step, which this project does not have, and the cart and checkout drop-ins need a real Commerce backend.
 
@@ -59,7 +63,7 @@ In the site config's `public.default` section, served at `/config.json`: the sam
       },
       "store-mode": "mock",
       "store-entry": "param",
-      "store-abandon-delay-seconds": 20
+      "store-abandon-delay-seconds": 45
     }
   }
 }
@@ -72,12 +76,12 @@ In the site config's `public.default` section, served at `/config.json`: the sam
 | `headers.all.Store` | empty | Store header sent with every Commerce request. Boilerplate key. |
 | `headers.cs.*` | empty | Catalog Service headers: store, store view and website codes, public API key, environment ID. Boilerplate keys. |
 | `store-mode` | `mock` | Where product data comes from. `mock` reads the `/data/mock/` sheets. `commerce` reads Adobe Commerce. |
-| `store-entry` | `param` | Where the address lookup on existing pages sends visitors. `param`: to `/store` only when the page URL has `?store=1`, otherwise buy.viasat.com. `always`: every lookup goes to `/store`. `off`: always buy.viasat.com. |
-| `store-abandon-delay-seconds` | `20` | Idle time before "Still thinking it over?" |
+| `store-entry` | `param` | The demo's site-wide switch: where buy.viasat.com links and the address lookup send visitors. `param`: to `/store` once the visitor opened the site with `?store=1` (kept for the browser tab; `?store=0` ends it), otherwise buy.viasat.com. `always`: always `/store`. `off`: always buy.viasat.com. `/store` itself works with any value. |
+| `store-abandon-delay-seconds` | `45` | Idle time before "Still thinking it over?" |
 
 Everything in `public` is served to every visitor. It must never hold a secret; the Catalog Service `x-api-key` is a public key by design.
 
-While the site serves no `/config.json`, `scripts/store-config.js` uses built-in defaults: `store-mode: mock`, `store-entry: param`, and `store-abandon-delay-seconds: 20`. So the POC needs no site config change; a config value, once set, overrides the default.
+While the site serves no `/config.json`, `scripts/store-config.js` uses built-in defaults: `store-mode: mock`, `store-entry: param`, and `store-abandon-delay-seconds: 45`. So the POC needs no site config change; a config value, once set, overrides the default.
 
 ## 3. Mock data
 
@@ -195,38 +199,39 @@ Columns:
 | city | City |
 | region | 2-letter state code |
 | postal_code | 5-digit ZIP, stored as text so leading zeros stay |
+| zip4 | The ZIP+4 add-on, made up for the demo; optional. The recommended address shows it, as USPS would. |
 | available | `yes` or `no` |
 | plans | Plan SKUs offered, comma-separated. Empty = all plans. |
 | note | Why this test row exists |
 
 Data:
 
-| street | city | region | postal_code | available | plans | note |
-| --- | --- | --- | --- | --- | --- | --- |
-| 100 Main St | Ashford | AL | 36312 | yes | | All plans |
-| 100 Main St | Bigfork | MT | 59911 | yes | | All plans |
-| 100 Main St | Canyon | TX | 79015 | yes | | All plans |
-| 100 Main St Apt 4B | Durango | CO | 81301 | yes | | Address with a unit |
-| 100 Main St Unit 2 | Ely | NV | 89301 | no | | Rural, not available |
-| 1000 Main St | Fairfield | IA | 52556 | yes | | All plans |
-| 115 Oak Ridge Rd | Galax | VA | 24333 | yes | | All plans |
-| 250 Prairie View Ln | Hays | KS | 67601 | yes | | All plans |
-| 2400 County Road 12 | Ione | WA | 99139 | yes | | All plans |
-| 31 Pine Hollow Dr | Jasper | AR | 72641 | yes | | All plans |
-| 3500 Mesa Verde Rd | Kayenta | AZ | 86033 | yes | VS-PLAN-ESSENTIALS, VS-PLAN-UNLEASHED | No Unleashed Max |
-| 42 Lakeview Ct | Lander | WY | 82520 | yes | | All plans |
-| 450 Ranch Rd | Marfa | TX | 79843 | yes | VS-PLAN-BRONZE-12, VS-PLAN-SILVER-12, VS-PLAN-GOLD-12 | Unlimited Bronze, Silver and Gold 12 plans only |
-| 5 Mill Pond Way | Norway | ME | 04268 | no | | Rural, not available; ZIP with a leading zero |
-| 560 Cedar Creek Dr | Ozark | MO | 65721 | yes | | All plans |
-| 600 Main St | Pagosa Springs | CO | 81147 | yes | | All plans |
-| 7 Sawmill Rd | Quincy | CA | 95971 | yes | | No EasyCare Premium (CA) |
-| 200 Ridgecrest Dr | Bethel | AK | 99559 | yes | | No EasyCare tiers (AK); Unleashed Max without EasyCare |
-| 720 Birch Ave | Red Lodge | MT | 59068 | yes | | All plans |
-| 8800 Highway 9 | Salida | CO | 81201 | yes | | All plans |
-| 90 River Bend Rd | Taos | NM | 87571 | yes | | All plans |
-| 123 Broadway | New York | NY | 10006 | no | | City, not available |
-| 1234 Market St | Philadelphia | PA | 19107 | no | | City, not available |
-| 12345 Lake City Way NE | Seattle | WA | 98125 | no | | City, not available |
+| street | city | region | postal_code | available | plans | note | zip4 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 Main St | Ashford | AL | 36312 | yes | | All plans | 6701 |
+| 100 Main St | Bigfork | MT | 59911 | yes | | All plans | 4659 |
+| 100 Main St | Canyon | TX | 79015 | yes | | All plans | 2597 |
+| 100 Main St Apt 4B | Durango | CO | 81301 | yes | | Address with a unit | 5749 |
+| 100 Main St Unit 2 | Ely | NV | 89301 | no | | Rural, not available | 4947 |
+| 1000 Main St | Fairfield | IA | 52556 | yes | | All plans | 5263 |
+| 115 Oak Ridge Rd | Galax | VA | 24333 | yes | | All plans | 5385 |
+| 250 Prairie View Ln | Hays | KS | 67601 | yes | | All plans | 2465 |
+| 2400 County Road 12 | Ione | WA | 99139 | yes | | All plans | 3972 |
+| 31 Pine Hollow Dr | Jasper | AR | 72641 | yes | | All plans | 5226 |
+| 3500 Mesa Verde Rd | Kayenta | AZ | 86033 | yes | VS-PLAN-ESSENTIALS, VS-PLAN-UNLEASHED | No Unleashed Max | 6912 |
+| 42 Lakeview Ct | Lander | WY | 82520 | yes | | All plans | 8371 |
+| 450 Ranch Rd | Marfa | TX | 79843 | yes | VS-PLAN-BRONZE-12, VS-PLAN-SILVER-12, VS-PLAN-GOLD-12 | Unlimited Bronze, Silver and Gold 12 plans only | 2927 |
+| 5 Mill Pond Way | Norway | ME | 04268 | no | | Rural, not available; ZIP with a leading zero | 2456 |
+| 560 Cedar Creek Dr | Ozark | MO | 65721 | yes | | All plans | 5905 |
+| 600 Main St | Pagosa Springs | CO | 81147 | yes | | All plans | 1066 |
+| 7 Sawmill Rd | Quincy | CA | 95971 | yes | | No EasyCare Premium (CA) | 6311 |
+| 200 Ridgecrest Dr | Bethel | AK | 99559 | yes | | No EasyCare tiers (AK); Unleashed Max without EasyCare | 4996 |
+| 720 Birch Ave | Red Lodge | MT | 59068 | yes | | All plans | 5631 |
+| 8800 Highway 9 | Salida | CO | 81201 | yes | | All plans | 9705 |
+| 90 River Bend Rd | Taos | NM | 87571 | yes | | All plans | 2522 |
+| 123 Broadway | New York | NY | 10006 | no | | City, not available | 7997 |
+| 1234 Market St | Philadelphia | PA | 19107 | no | | City, not available | 3117 |
+| 12345 Lake City Way NE | Seattle | WA | 98125 | no | | City, not available | 9162 |
 
 Any address not in this sheet is not available.
 
@@ -254,6 +259,8 @@ The keys the store needs are listed in `TEXT_KEYS` in `blocks/store/store.js`. I
 | `store-not-available-text` | Viasat internet isn’t available at {address} in this demo. |
 | `store-this-address` | this address |
 | `store-need-zip-text` | We couldn’t find that address. Include your ZIP code, for example “450 Ranch Rd, Marfa, TX 79843”. |
+| `store-need-street` | Add your street address |
+| `store-need-street-text` | We filled in {place} from your ZIP code. Type your street address in front of it, then check availability again. |
 | `store-plans-heading` | Choose your plan |
 | `store-addons-heading` | Add to your plan |
 | `store-no-addon` | No {name} |
@@ -276,8 +283,11 @@ The keys the store needs are listed in `TEXT_KEYS` in `blocks/store/store.js`. I
 | `store-summary-heading` | Order summary |
 | `store-included` | Included |
 | `store-free` | Free |
-| `store-total-monthly` | Monthly, with promotions |
-| `store-total-later` | Monthly, after promotions end |
+| `store-total-flat` | Monthly |
+| `store-total-month` | Month {month} |
+| `store-total-months` | Months {from}–{to} |
+| `store-total-after` | After {months} months |
+| `store-total-after-one` | After the first month |
 | `store-total-due` | Due at installation |
 | `store-idle-title` | Still thinking it over? |
 | `store-idle-text` | Your plan is saved. Finish your order while it’s still here. |
@@ -302,7 +312,7 @@ Fill in the `commerce-*` and `headers` values in the site config and set `store-
 | `includes` and `required` | Bundle items or cart price rules | Decide with the Commerce reviewer |
 | `excluded_regions` | Product attribute, or a rule on the service address's state | |
 | `url_key` and `/products/{url_key}/{sku}` | Commerce URL key; product pages from the boilerplate's `product-details` block, with authored content from `/enrichment/` | Generated product pages are not part of #51 |
-| `/data/mock/store-coverage`, read by `checkCoverage()` | Viasat's real availability service | Not part of Commerce. It is an outside service with its own contract. |
+| `/data/mock/store-coverage`, read by `checkCoverage()` | Viasat's real availability service, and an address-validation service (such as USPS Addresses) for corrections, ZIP+4 and ZIP-to-city | Not part of Commerce. Each is an outside service with its own contract. The sheet's `zip4` column and the matching in `checkCoverage()` only imitate them. |
 | Matching a typed address against test addresses, and the "Please confirm your address" step | A real address service with suggestions and a standardized (recommended) address | The confirmation step stays; only its recommended address comes from the service. The store's own address field can then be replaced by the site's address lookup. |
 | `sessionStorage` cart in `scripts/store-cart.js` | Cart drop-in (`@dropins/storefront-cart`) on `commerce-core-endpoint` | Needs the drop-ins installed. The idle notice keeps working the same way. |
 | The `store-` keys in `/placeholders` | The drop-ins' own text, overridden through their `langDefinitions` | The plan, add-on and summary text stays in `/placeholders`; cart and checkout text moves to the drop-ins |
@@ -337,7 +347,7 @@ Addresses that find plans:
 | --- | --- |
 | `100 Main St, Ashford, AL 36312` | Essentials, Unleashed and Unleashed Max |
 | `450 Ranch Rd, Marfa, TX 79843` | Unlimited Bronze, Silver and Gold 12 only |
-| `79843` | The same as Marfa (ZIP alone is enough) |
+| `79843` | "Add your street address", with Marfa, TX 79843 filled in; then type `450 Ranch Rd, ` in front |
 | `450 Ranch Rd, Marfa` | The same as Marfa (matched by street and city, no ZIP) |
 | `100 Main St Apt 4B, Durango, CO 81301` | Essentials, Unleashed and Unleashed Max, unit carried to checkout |
 | `3500 Mesa Verde Rd, Kayenta, AZ 86033` | Essentials and Unleashed only |
@@ -362,16 +372,18 @@ From the URL, without using the address field:
 
 Other checks:
 
-- Type `450 Ranch Rd, Marfa, 99559` (Marfa's street with Bethel's ZIP): the confirmation recommends 200 Ridgecrest Dr, Bethel, AK 99559. Continue gives Bethel's plans; Original gives "Not available"; "Edit my address" puts focus back in the field. `450 Ranch Rd, Marfa, TX 79843` shows the one address with no choice.
+- Type `450 Rnach Rd, Marfa, 99559` (a misspelled street and the wrong ZIP): the confirmation recommends 450 Ranch Rd, Marfa, TX 79843-2927. Continue gives Marfa's plans; Original gives "Not available"; "Edit my address" puts focus back in the field. `450 Ranch Rd, Marfa, TX 79843-2927` shows the one address with no choice. `451 Ranch Rd, Marfa, TX 79843` is not matched.
 - Pick Unleashed Max: EasyCare shows as included, not as a paid add-on. Pick EasyCare+ instead: it replaces the included EasyCare in the summary.
 - Pick EasyCare, then EasyCare+: only one EasyCare tier stays selected.
 - Change plan or add-ons: monthly (promotion), monthly (after promotion) and one-time totals update.
-- Pick a plan, then leave the mouse and keyboard alone for 20 seconds: "Still thinking it over?" appears. Moving the mouse restarts the 20 seconds. "Complete your order" closes it and moves focus to the first checkout field; Escape or the close button dismisses it.
+- Pick a plan, then leave the mouse and keyboard alone for 45 seconds: "Still thinking it over?" appears. Moving the mouse restarts the 45 seconds. "Complete your order" closes it and moves focus to the first checkout field; Escape or the close button dismisses it.
 - Press "Place demo order" with empty fields: the order is not placed and focus moves to the first missing field.
 - Reload the page after picking a plan: the address, plan and add-ons are still selected.
 - Keyboard only: Tab reaches the plans, arrow keys change the plan, Space toggles add-ons, and every control shows a focus ring.
 - At 375px wide the plans, add-ons and summary stack in one column with no sideways scrolling.
 - Place an order: the confirmation says it is a demo, and the browser's network tab shows no request with the form data.
 - On an existing page with an address lookup, with `store-entry: param`: without `?store=1`, "Check availability" still goes to buy.viasat.com. With `?store=1` it goes to `/store`.
+- Open `/?store=1`, then go to the Plans page (the URL no longer has `?store=1`) and press "Get Viasat Unleashed Max": `/store` opens, and after an address check and Continue, Unleashed Max is selected. At Marfa, which has no Unleashed Max, nothing is selected. Open any page with `?store=0`: plan buttons go to buy.viasat.com again.
+- On `/store`, with page metadata `Offers: off` and `Lookup: off`, scrolling shows no bar under the header.
 - In the browser console, the products the store uses have the `ProductView` shape: `sku`, `name`, `price.regular.amount.value`, `price.final.amount.value`, `attributes`.
 - Rename a sheet, or empty it, and preview: the store shows "Store unavailable" and the console says which sheet failed. Put it back afterwards.

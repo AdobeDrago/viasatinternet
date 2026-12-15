@@ -12,6 +12,8 @@ One block, one cell. Everything in the cell is kept as the store's introduction.
 | --- |
 | ## Check availability at your address<br>Enter your address to see the plans available there.<br>[Check availability](/store) |
 
+Page metadata for `/store`: `Offers: off` and `Lookup: off`, so the header's scroll bar (offers strip and address bar) doesn't show above the checkout.
+
 The plans, add-ons, checkout and confirmation are built from the store data (`scripts/store-data.js`), not authored. Their wording comes from the `store-` keys in the placeholders sheet (`/placeholders`), listed in [docs/store.md](../../docs/store.md#store-text).
 
 ## Supported variations
@@ -32,36 +34,48 @@ Feature: Simulated store
     And store-mode is "mock"
     And after each address check I confirm the recommended address, unless a scenario says otherwise
 
-  Scenario: The store asks to confirm the address it found
-    When I enter "450 Ranch Rd, Marfa, 99559" and press "Check availability"
+  Scenario: The store asks to confirm a corrected address
+    When I enter "450 Rnach Rd, Marfa, 99559" and press "Check availability"
     Then I see "Please confirm your address"
-    And "Recommended" is selected and shows 200 Ridgecrest Dr, Bethel, AK 99559
-    And "Original" shows 450 Ranch Rd, Marfa, 99559
+    And "Recommended" is selected and shows 450 Ranch Rd, Marfa, TX 79843-2927
+    And "Original" shows 450 Rnach Rd, Marfa, 99559
     And keyboard focus is on the "Please confirm your address" heading
     And no plans are shown yet
 
   Scenario: Continue with the recommended address
-    Given the confirmation for "450 Ranch Rd, Marfa, 99559"
+    Given the confirmation for "450 Rnach Rd, Marfa, 99559"
     When I press "Continue"
-    Then I see "Coverage found" for 200 Ridgecrest Dr, Bethel, AK 99559 and its plans
+    Then I see "Coverage found" for 450 Ranch Rd, Marfa, TX 79843-2927 and its plans
     And reloading the page shows the plans again without asking
 
   Scenario: Continue with the original address
-    Given the confirmation for "450 Ranch Rd, Marfa, 99559"
+    Given the confirmation for "450 Rnach Rd, Marfa, 99559"
     When I select "Original" and press "Continue"
-    Then I see "Not available" for 450 Ranch Rd, Marfa, 99559
+    Then I see "Not available" for 450 Rnach Rd, Marfa, 99559
     And no plans are shown
 
   Scenario: Edit the address
-    Given the confirmation for "450 Ranch Rd, Marfa, 99559"
+    Given the confirmation for "450 Rnach Rd, Marfa, 99559"
     When I press "Edit my address"
     Then the confirmation closes
     And keyboard focus is in the address field
 
   Scenario: An address that needs no correction is still confirmed
-    When I enter "450 Ranch Rd, Marfa, TX 79843" and press "Check availability"
-    Then I see "Please confirm your address" with only 450 Ranch Rd, Marfa, TX 79843
+    When I enter "450 Ranch Rd, Marfa, TX 79843-2927" and press "Check availability"
+    Then I see "Please confirm your address" with only 450 Ranch Rd, Marfa, TX 79843-2927
     And there is no choice between "Recommended" and "Original"
+
+  Scenario: ZIP first fills in the city and state
+    When I enter "79843" and press "Check availability"
+    Then I see "Add your street address"
+    And the address field holds "Marfa, TX 79843" with the cursor at its start
+    When I type "450 Ranch Rd, " and press "Check availability"
+    Then I see "Please confirm your address" recommending 450 Ranch Rd, Marfa, TX 79843-2927
+
+  Scenario: The correction stays close to what was typed
+    When I enter "451 Ranch Rd, Marfa, TX 79843" and press "Check availability"
+    Then I see "Not available" without a confirmation
+    Because a different house number is a different address
 
   Scenario: No match means nothing to confirm
     When I enter "123 Main St, Nowhere, KS 99999" and press "Check availability"
@@ -163,7 +177,7 @@ Feature: Simulated store
 
   Scenario: Abandoned-cart notice
     Given a covered address and a picked plan
-    When I don't move the pointer, type, scroll or touch for 20 seconds
+    When I don't move the pointer, type, scroll, touch or change a field for 45 seconds
     Then "Still thinking it over?" appears
     When I press "Complete your order"
     Then the checkout is in view with my plan and add-ons still selected
@@ -178,6 +192,28 @@ Feature: Simulated store
     When I reload the page
     Then the same address, plan and add-ons are shown
 
+  Scenario: A plan button opens the store with that plan
+    Given store-entry is "param" and I opened the site with "?store=1"
+    And I am on the Plans page without "?store=1" in its URL
+    When I press "Get Viasat Unleashed Max"
+    Then the store opens without a plan in its URL
+    And after I check "100 Main St, Ashford, AL 36312" and press "Continue", Unleashed Max is selected
+
+  Scenario: A plan the address doesn't offer is not selected
+    Given I opened "/store?plan=unleashed-max"
+    When I check "450 Ranch Rd, Marfa, TX 79843" and press "Continue"
+    Then I see the Bronze, Silver and Gold 12 plans and none is selected
+
+  Scenario: The demo switch is off
+    Given store-entry is "off", or I opened a page with "?store=0"
+    When I press a plan button or check an address on an existing page
+    Then I go to buy.viasat.com as before
+
+  Scenario: The store page has no header bar
+    Given the store page has page metadata "Offers: off" and "Lookup: off"
+    When I scroll the page
+    Then no offers strip or address bar shows under the header
+
   Scenario: Keyboard use
     Given a covered address
     Then I can pick a plan, add-ons and complete checkout with the keyboard alone
@@ -186,4 +222,4 @@ Feature: Simulated store
 
 ## Usage
 
-Store page (`/store`). Existing pages send their address lookup here only when the site config's `store-entry` allows it (see docs/store.md).
+Store page (`/store`). Existing pages send their address lookup and buy.viasat.com links here only when the site config's `store-entry` allows it (see docs/store.md). `/store?plan=unleashed-max` (URL key or SKU) selects that plan once an address offers it.

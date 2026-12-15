@@ -43,6 +43,8 @@ const TEXT_KEYS = [
   'store-not-available-text',
   'store-this-address',
   'store-need-zip-text',
+  'store-need-street',
+  'store-need-street-text',
   'store-plans-heading',
   'store-addons-heading',
   'store-no-addon',
@@ -65,8 +67,11 @@ const TEXT_KEYS = [
   'store-summary-heading',
   'store-included',
   'store-free',
-  'store-total-monthly',
-  'store-total-later',
+  'store-total-flat',
+  'store-total-month',
+  'store-total-months',
+  'store-total-after',
+  'store-total-after-one',
   'store-total-due',
   'store-idle-title',
   'store-idle-text',
@@ -206,6 +211,20 @@ function takeAddressFromUrl() {
 }
 
 /**
+ * Reads the plan asked for in the URL (?plan= its URL key or SKU, from a plan button) and removes
+ * it from the URL.
+ * @returns {string} What was asked for, or ''
+ */
+function takePlanFromUrl() {
+  const url = new URL(window.location.href);
+  const asked = (url.searchParams.get('plan') || '').trim();
+  if (!url.searchParams.has('plan')) return '';
+  url.searchParams.delete('plan');
+  window.history.replaceState(window.history.state, '', url.href);
+  return asked;
+}
+
+/**
  * A selectable card: a visually hidden input named by `name` and described by the rest,
  * inside a label so the whole card is clickable.
  */
@@ -246,6 +265,39 @@ function buildChoice(type, name, value, label, price, note) {
     price ? el('span', { class: 'store-choice-price' }, price) : null,
     note ? el('span', { class: 'store-choice-note' }, note) : null,
   ]);
+}
+
+/**
+ * Monthly totals over time: a new stretch starts wherever a promotion ends, and the last one is
+ * the price once every promotion has ended.
+ * @param {{now: number, later: number, months: number}[]} charges Monthly charges
+ * @returns {{from: number, to: number, total: number}[]} to is 0 on the last stretch
+ */
+function monthlyTimeline(charges) {
+  const ends = [...new Set(charges
+    .filter((charge) => charge.months && charge.now !== charge.later)
+    .map((charge) => charge.months))]
+    .sort((a, b) => a - b);
+  const totalIn = (month) => charges.reduce(
+    (sum, charge) => sum + (month <= charge.months ? charge.now : charge.later),
+    0,
+  );
+  let from = 1;
+  const stretches = ends.map((to) => {
+    const stretch = { from, to, total: totalIn(from) };
+    from = to + 1;
+    return stretch;
+  });
+  stretches.push({ from, to: 0, total: totalIn(from) });
+  return stretches;
+}
+
+/** "Months 1–3", "Month 1", "After 12 months", or "Monthly" with no promotion. */
+function stretchLabel({ from, to }, only) {
+  if (only) return text('store-total-flat');
+  if (to === from) return text('store-total-month', { month: from });
+  if (to) return text('store-total-months', { from, to });
+  return from === 2 ? text('store-total-after-one') : text('store-total-after', { months: from - 1 });
 }
 
 function addonPrice(product, included) {
@@ -422,6 +474,14 @@ export default async function decorate(block) {
 
   // state
   let cart = getCart();
+  // a plan asked for by a plan button: chosen once an address offers it, kept for this tab
+  const askedPlan = takePlanFromUrl().toLowerCase();
+  const asked = products.find((product) => product.sku.toLowerCase() === askedPlan
+    || product.urlKey.toLowerCase() === askedPlan);
+  if (asked) {
+    cart.wanted = asked.sku;
+    saveCart(cart);
+  }
   let result = null; // coverage result
   let stopIdle = null;
   let idleShown = false;
@@ -453,16 +513,16 @@ export default async function decorate(block) {
     const items = selectedItems();
     summary.hidden = !items.length;
     if (!items.length) return;
-    let monthlyNow = 0;
-    let monthlyLater = 0;
+    const charges = [];
     let oneTime = 0;
     summaryLines.replaceChildren(...items.map(({ product, included }) => {
       const monthly = isMonthly(product);
       const now = included ? 0 : finalPrice(product);
       const later = included ? 0 : regularPrice(product);
       if (monthly) {
-        monthlyNow += now;
-        monthlyLater += later;
+        // a promotional price without a length lasts as long as the product
+        const months = promoMonths(product);
+        charges.push({ now, later: months ? later : now, months });
       } else {
         oneTime += now;
       }
@@ -476,9 +536,14 @@ export default async function decorate(block) {
         el('span', { class: 'store-summary-price' }, price),
       );
     }));
+    const stretches = monthlyTimeline(charges);
     summaryTotals.replaceChildren(
-      el('div', {}, el('dt', {}, text('store-total-monthly')), el('dd', {}, priceText(monthlyNow, true))),
-      el('div', {}, el('dt', {}, text('store-total-later')), el('dd', {}, priceText(monthlyLater, true))),
+      ...stretches.map((stretch) => el(
+        'div',
+        {},
+        el('dt', {}, stretchLabel(stretch, stretches.length === 1)),
+        el('dd', {}, priceText(stretch.total, true)),
+      )),
       el('div', {}, el('dt', {}, text('store-total-due')), el('dd', {}, usd(oneTime))),
     );
   };
@@ -548,7 +613,7 @@ export default async function decorate(block) {
 
   const watchIdle = () => {
     if (stopIdle || idleShown) return;
-    const seconds = Number(getConfigValue('store-abandon-delay-seconds')) || 20;
+    const seconds = Number(getConfigValue('store-abandon-delay-seconds')) || 45;
     stopIdle = startIdleTimer(seconds * 1000, () => {
       stopIdle = null;
       showIdle();
@@ -587,7 +652,12 @@ export default async function decorate(block) {
       planList.replaceChildren(...offered.map((plan) => buildPlanCard(plan, planName)));
       serviceAddress.textContent = formatAddress(address);
       orderForm.hidden = false;
-      if (offered.some((plan) => plan.sku === cart.plan)) {
+      const wanted = offered.find((plan) => plan.sku === cart.wanted);
+      if (wanted) {
+        delete cart.wanted;
+        if (cart.plan !== wanted.sku) cart.addons = [];
+        choosePlan(wanted.sku);
+      } else if (offered.some((plan) => plan.sku === cart.plan)) {
         choosePlan(cart.plan);
       } else {
         cart.plan = '';
@@ -595,6 +665,19 @@ export default async function decorate(block) {
         addonsFieldset.hidden = true;
         checkoutFieldset.hidden = true;
       }
+      return;
+    }
+    if (status === 'need-street') {
+      // ZIP first: the city and state are filled in, the street goes in front of them
+      const { city, region, postalCode } = result.place;
+      const place = `${city}, ${region} ${postalCode}`;
+      addressInput.value = place;
+      coverage.append(
+        el('p', { class: 'store-coverage-title' }, text('store-need-street')),
+        el('p', {}, text('store-need-street-text', { place })),
+      );
+      focusWhenShown(addressInput);
+      addressInput.setSelectionRange(0, 0);
       return;
     }
     const where = address ? formatAddress(address) : result.typed || text('store-this-address');
@@ -684,7 +767,9 @@ export default async function decorate(block) {
       return;
     }
     const sameAddress = cart.lookup?.addressLine1 === lookup.addressLine1;
-    cart = sameAddress ? { ...cart, lookup } : { lookup, plan: '', addons: [] };
+    cart = sameAddress ? { ...cart, lookup } : {
+      lookup, plan: '', addons: [], wanted: cart.wanted,
+    };
     if (result.status !== 'available') {
       cart.plan = '';
       cart.addons = [];

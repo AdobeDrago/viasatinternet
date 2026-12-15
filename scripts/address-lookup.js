@@ -19,42 +19,23 @@ const REQUIRED_MESSAGE = 'Enter your address';
 let formCount = 0;
 
 // simulated store (docs/store.md)
-const STORE_PATH = '/store';
-let storeConfigPromise;
-
-/**
- * Loads the simulated store's config on demand (not on page load), see docs/store.md.
- * @returns {Promise<Function>} getConfigValue
- */
-function loadStoreEntry() {
-  if (!storeConfigPromise) {
-    storeConfigPromise = import('./store-config.js')
-      .then(async (mod) => {
-        await mod.loadStoreConfig();
-        return mod.getConfigValue;
-      })
-      .catch(() => () => 'off');
-  }
-  return storeConfigPromise;
-}
+let storeEntryPromise;
 
 /**
  * Sends lookups for Viasat's external buy flow to the simulated store when the site config's
- * store-entry allows it: "always", or "param" with ?store=1 on the page. "off" never does.
- * Any other authored destination is left alone.
+ * store-entry allows it (scripts/store-entry.js, loaded on demand). Any other destination is
+ * left alone.
  * @param {string} destination Authored destination
  * @returns {Promise<string>}
  */
 export async function resolveDestination(destination) {
-  const url = new URL(destination, window.location.href);
-  if (url.hostname !== BUY_VIASAT_HOST) return destination;
-  const getConfigValue = await loadStoreEntry();
-  const entry = getConfigValue('store-entry');
-  const asked = new URLSearchParams(window.location.search).get('store') === '1';
-  if (entry === 'always' || (entry === 'param' && asked)) {
-    return new URL(STORE_PATH, window.location.origin).href;
+  storeEntryPromise = storeEntryPromise || import('./store-entry.js');
+  try {
+    const { storeDestination } = await storeEntryPromise;
+    return await storeDestination(destination);
+  } catch {
+    return destination;
   }
-  return destination;
 }
 
 /**

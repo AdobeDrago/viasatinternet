@@ -15,7 +15,7 @@ const CONFIG_PATH = '/config.json';
 export const DEFAULTS = {
   'store-mode': 'mock',
   'store-entry': 'param',
-  'store-abandon-delay-seconds': 20,
+  'store-abandon-delay-seconds': 45,
 };
 
 let config = {};

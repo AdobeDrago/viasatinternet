@@ -290,6 +290,9 @@ async function loadLazy(doc) {
 
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();
+
+  // simulated store: buy.viasat.com links may go to /store (docs/store.md)
+  import('./store-entry.js').then(({ default: routeStoreLinks }) => routeStoreLinks());
 }
 
 /**

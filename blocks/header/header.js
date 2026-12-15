@@ -211,15 +211,18 @@ function buildStickyBar(section) {
   lookup.className = 'nav-sticky-row nav-sticky-lookup';
   const offers = document.createElement('div');
   offers.className = 'nav-sticky-row nav-sticky-offers';
-  // page metadata "Offers: off" shows the address bar without the offers strip
-  const hideOffers = /^(off|false|no|hide|none)$/i.test(getMetadata('offers').trim());
+  // page metadata "Offers: off" hides the offers strip, "Lookup: off" the address bar
+  // (the store page has its own address field)
+  const isOff = (name) => /^(off|false|no|hide|none)$/i.test(getMetadata(name).trim());
+  const hideOffers = isOff('offers');
+  const hideLookup = isOff('lookup');
   const items = [...section.children].flatMap((child) => (
     child.classList.contains('default-content-wrapper') ? [...child.children] : [child]
   ));
   items.forEach((child) => {
     if (child.matches('ul, ol')) {
       if (!hideOffers) offers.append(buildListCarousel(child));
-    } else lookup.append(child);
+    } else if (!hideLookup) lookup.append(child);
   });
   [lookup, offers].forEach((row) => {
     if (row.children.length) bar.append(row);
@@ -347,7 +350,8 @@ export default async function decorate(block) {
   }
   if (navSticky) {
     navSticky.remove();
-    navWrapper.append(buildStickyBar(navSticky));
+    const stickyBar = buildStickyBar(navSticky);
+    if (stickyBar.children.length) navWrapper.append(stickyBar);
   }
   block.append(navWrapper);
   if (extended) {

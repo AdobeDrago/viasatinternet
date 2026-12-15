@@ -172,6 +172,42 @@ export async function getProducts(skus = []) {
 const normalize = (value) => text(value).toLowerCase().replace(/[.,#]/g, ' ').replace(/\s+/g, ' ')
   .trim();
 
+// street words written either way compare equal
+const STREET_WORDS = {
+  street: 'st',
+  road: 'rd',
+  drive: 'dr',
+  avenue: 'ave',
+  lane: 'ln',
+  court: 'ct',
+  highway: 'hwy',
+  apartment: 'apt',
+  north: 'n',
+  south: 's',
+  east: 'e',
+  west: 'w',
+  northeast: 'ne',
+};
+const words = (value) => normalize(value).split(' ').filter(Boolean)
+  .map((word) => STREET_WORDS[word] || word);
+
+/** Edit distance between two strings (Levenshtein). */
+function distance(a, b) {
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  [...a].forEach((charA, i) => {
+    const current = [i + 1];
+    [...b].forEach((charB, j) => {
+      const swap = previous[j] + (charA === charB ? 0 : 1);
+      current.push(Math.min(previous[j + 1] + 1, current[j] + 1, swap));
+    });
+    previous = current;
+  });
+  return previous[b.length];
+}
+
+/** Close enough to be a typo: about one wrong letter in five. */
+const near = (a, b) => distance(a, b) <= Math.max(1, Math.floor(b.length / 5));
+
 /**
  * Finds a 5-digit ZIP in typed text. A 5-digit street number at the start is not a ZIP.
  * @param {string} value Typed address
@@ -183,36 +219,80 @@ export function findZip(value) {
   return zips.length ? zips[zips.length - 1][0] : '';
 }
 
+const UNIT_WORDS = ['apt', 'unit', 'ste', 'suite', 'fl', 'rm'];
+
+function compareStreet(street, city, typed) {
+  const typedStreet = typed.slice(0, street.length).join(' ');
+  const streetOk = typed[0] === street[0] && near(typedStreet, street.join(' '));
+  const typedCity = typed.slice(street.length, street.length + city.length).join(' ');
+  return {
+    streetOk,
+    cityOk: streetOk && near(typedCity, city.join(' ')),
+    score: distance(typedStreet, street.join(' ')),
+  };
+}
+
 /**
- * Looks a typed address up in the coverage sheet: by ZIP, else by street and city.
+ * How a coverage row compares with the typed words: the street must have the same house number
+ * and be spelled nearly the same, with or without the row's unit; the words after the street are
+ * checked against the city.
+ */
+function compareRow(row, typed) {
+  const street = words(row.street);
+  const city = words(row.city);
+  const unitAt = street.findIndex((word) => UNIT_WORDS.includes(word));
+  const building = unitAt > 0 ? street.slice(0, unitAt) : street;
+  const withUnit = compareStreet(street, city, typed);
+  const result = withUnit.streetOk || building === street
+    ? withUnit : compareStreet(building, city, typed);
+  return { row, ...result };
+}
+
+/**
+ * Looks a typed address up in the coverage sheet, correcting it the way an address-validation
+ * service would: a misspelled street, a wrong or missing ZIP, and ZIP+4 added (zip4 column).
+ * - ZIP alone: its city and state ("need-street"), as a ZIP lookup service would; no street.
+ * - Street (nearly) matches and the ZIP matches: that address.
+ * - Street and city (nearly) match: that address, with its ZIP.
+ * - A ZIP that matches no street: not available. No ZIP and no match: ask for the ZIP.
  * @param {object} address Typed address
  * @param {string} address.addressLine1 Street line, may include city, state and ZIP
  * @param {string} [address.addressLine2] Unit
  * @returns {Promise<{status: string, address: object|null, plans: string[]}>}
- *   status: "available", "unavailable", or "need-zip" (no ZIP and no single match)
+ *   status: "available", "unavailable", "need-zip" (no ZIP and no match), or "need-street"
+ *   (a ZIP alone; then place holds its city, region and postalCode)
  */
 export async function checkCoverage({ addressLine1 = '', addressLine2 = '' } = {}) {
   const rows = await loadRows(COVERAGE_SHEET);
   const zip = findZip(addressLine1);
-  const typed = normalize(addressLine1);
-  let matches;
-  if (zip) {
-    matches = rows.filter((row) => text(row.postal_code).padStart(5, '0') === zip);
-  } else {
-    matches = rows.filter((row) => normalize(row.street) && typed.startsWith(normalize(row.street))
-      && typed.includes(normalize(row.city)));
-    if (matches.length !== 1) {
-      return { status: 'need-zip', address: null, plans: [] };
-    }
+  const zipOf = (row) => text(row.postal_code).padStart(5, '0');
+  const typed = words(addressLine1).filter((word) => word !== zip);
+  const byScore = (a, b) => a.score - b.score;
+  if (zip && !/[a-z]/.test(normalize(addressLine1))) {
+    const known = rows.find((r) => zipOf(r) === zip);
+    if (!known) return { status: 'unavailable', address: null, plans: [] };
+    const place = {
+      city: text(known.city),
+      region: text(known.region).toUpperCase(),
+      postalCode: zip,
+    };
+    return {
+      status: 'need-street', address: null, place, plans: [],
+    };
   }
-  const row = matches[0];
+  const streets = rows.map((r) => compareRow(r, typed)).filter((match) => match.streetOk);
+  const withZip = streets.filter((match) => zip && zipOf(match.row) === zip).sort(byScore);
+  const withCity = streets.filter((match) => match.cityOk).sort(byScore);
+  const row = (withZip[0] || withCity[0])?.row;
+  if (!row && !zip) return { status: 'need-zip', address: null, plans: [] };
   if (!row) return { status: 'unavailable', address: null, plans: [] };
+  const zip4 = text(row.zip4).padStart(4, '0');
   const address = {
     street: text(row.street),
     unit: text(addressLine2),
     city: text(row.city),
     region: text(row.region).toUpperCase(),
-    postalCode: text(row.postal_code).padStart(5, '0'),
+    postalCode: text(row.zip4) ? `${zipOf(row)}-${zip4}` : zipOf(row),
   };
   if (text(row.available).toLowerCase() !== 'yes') return { status: 'unavailable', address, plans: [] };
   return { status: 'available', address, plans: list(row.plans) };
