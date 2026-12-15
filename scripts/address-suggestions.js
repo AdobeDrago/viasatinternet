@@ -13,7 +13,7 @@
  * Test query with no matches: "zzzz".
  */
 
-const SHEET_PATH = '/data/address-suggestions.json';
+const SHEET_PATH = '/data/mock/address-suggestions.json';
 const MAX_RESULTS = 5;
 
 // sample addresses, used when the DA sheet is not available
@@ -86,16 +86,15 @@ function loadAddresses() {
 const normalize = (s) => s.toLowerCase().replace(/[.,#]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /**
- * Whether the typed words match the address like an address service: every typed word starts a
- * word of the address, in order. Typing a number first anchors it to the house number.
- * "90 r" matches "90 River Bend Rd" but not "2400 County Road 12"; "main" matches the Main St
- * addresses and "ranch" matches "450 Ranch Rd", but letters inside a word ("ain") don't match.
+ * Whether the typed words match the address like an address service: the first word starts the
+ * house number, and every further word starts one of the following words, in order.
+ * "90 r" matches "90 River Bend Rd" but not "2400 County Road 12".
  */
 function matches(typed, address) {
-  const anchored = /^\d/.test(typed[0]);
-  if (anchored && !address[0].startsWith(typed[0])) return false;
-  let i = anchored ? 1 : 0;
-  return typed.slice(anchored ? 1 : 0).every((word) => {
+  const [first, ...rest] = typed;
+  if (!address[0].startsWith(first)) return false;
+  let i = 1;
+  return rest.every((word) => {
     while (i < address.length && !address[i].startsWith(word)) i += 1;
     i += 1;
     return i <= address.length;
