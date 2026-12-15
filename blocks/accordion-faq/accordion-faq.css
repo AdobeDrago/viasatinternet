@@ -1,28 +1,38 @@
 /*
  * Accordion FAQ (source bm-accordion-group / bm-accordion)
  * Base look = size "lg" (home, plans, easycare: dark sections):
- *   64px rows, 16px row padding, heading-md question (20/28 bold), 24px chevron, 32px bottom panel.
+ *   4rem rows, 1rem row padding, heading-md question (20/28 bold), 1.5rem chevron, 2rem bottom panel.
  * Topic look = size "md" (FAQ page, topic fragments inlined into default content on white):
- *   52px rows, 12px row padding, compact label (18/28 semibold), 20px chevron, 20px bottom panel.
+ *   3.25rem rows, 0.75rem row padding, compact label (18/28 semibold), 1.25rem chevron, 1.25rem bottom panel.
  * Light vs dark colors follow the section (.section.dark).
  */
+main > .section.accordion-faq-container {
+  --accordion-faq-section-padding: 2rem;
+
+  padding: var(--accordion-faq-section-padding) 0;
+}
+
+.accordion-faq-container .default-content-wrapper :is(h2, h3) {
+  text-wrap: balance;
+}
+
 .accordion-faq {
   --accordion-faq-divider: var(--viasat-gray-200);
   --accordion-faq-link: var(--viasat-warm-600);
-  --accordion-faq-row-height: 64px;
-  --accordion-faq-row-padding: 16px;
-  --accordion-faq-chevron-size: 24px;
-  --accordion-faq-panel-bottom: 32px;
+  --accordion-faq-row-height: 4rem;
+  --accordion-faq-row-padding: 1rem;
+  --accordion-faq-chevron-size: 1.5rem;
+  --accordion-faq-panel-bottom: 2rem;
 
   margin-top: 1rem;
 }
 
 /* topic fragments on the FAQ page */
 :is(.default-content-wrapper, .fragment) .accordion-faq {
-  --accordion-faq-row-height: 52px;
-  --accordion-faq-row-padding: 12px;
-  --accordion-faq-chevron-size: 20px;
-  --accordion-faq-panel-bottom: 20px;
+  --accordion-faq-row-height: 3.25rem;
+  --accordion-faq-row-padding: 0.75rem;
+  --accordion-faq-chevron-size: 1.25rem;
+  --accordion-faq-panel-bottom: 1.25rem;
 
   margin-top: 3rem;
 }
@@ -33,11 +43,7 @@
 }
 
 .accordion-faq .accordion-faq-item {
-  scroll-margin-top: calc(var(--nav-height) + 16px);
-}
-
-.accordion-faq .accordion-faq-item + .accordion-faq-item {
-  border-top: 1px solid var(--accordion-faq-divider);
+  scroll-margin-top: calc(var(--nav-height) + 1rem);
 }
 
 /* question row */
@@ -77,7 +83,11 @@
 
 .accordion-faq .accordion-faq-item-label:focus-visible {
   outline: 2px solid var(--viasat-focus);
-  border-radius: 4px;
+  border-radius: 0.25rem;
+}
+
+.accordion-faq .accordion-faq-item + .accordion-faq-item > .accordion-faq-item-label {
+  border-top: 1px solid var(--accordion-faq-divider);
 }
 
 /* chevron (source bm-accordion__chevron svg, rotates 180deg when expanded) */
