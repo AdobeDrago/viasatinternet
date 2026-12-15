@@ -68,6 +68,33 @@ function formatAddress(address) {
   return `${street}, ${address.city}, ${address.region} ${address.postalCode}`;
 }
 
+/** Address text reduced for comparing what was typed with a found address. */
+const addressKey = (value) => String(value || '')
+  .toLowerCase()
+  .replace(/[.,#]/g, ' ')
+  .replace(/\s+/g, ' ')
+  .replace(/ usa$/, '')
+  .trim();
+
+/**
+ * Focuses an element once it can take focus. While the page loads, the block's section stays
+ * hidden until all its blocks are done, so wait for the section to be marked loaded.
+ */
+function focusWhenShown(element) {
+  const section = element.closest('.section');
+  const shown = () => !section || section.dataset.sectionStatus === 'loaded';
+  if (shown()) {
+    element.focus({ preventScroll: true });
+    return;
+  }
+  const observer = new MutationObserver(() => {
+    if (!shown()) return;
+    observer.disconnect();
+    if (element.isConnected) element.focus({ preventScroll: true });
+  });
+  observer.observe(section, { attributes: true, attributeFilter: ['data-section-status'] });
+}
+
 /** Earliest installation date: tomorrow, as YYYY-MM-DD in local time. */
 function tomorrow() {
   const date = new Date();
@@ -157,8 +184,9 @@ export default async function decorate(block) {
   const addressInput = addressForm.querySelector('input[name="addressLine1"]');
   const unitInput = addressForm.querySelector('input[name="addressLine2"]');
 
-  const coverage = el('div', { class: 'store-coverage', role: 'status' });
-  block.append(coverage);
+  const coverage = el('div', { class: 'store-coverage', role: 'status', tabindex: '-1' });
+  const confirmPanel = el('section', { class: 'store-confirm', hidden: true });
+  block.append(coverage, confirmPanel);
 
   // the store data could not load (a missing or empty sheet, or no catalog): say so, log why
   const showUnavailable = (error) => {
@@ -450,8 +478,10 @@ export default async function decorate(block) {
         el('p', { class: 'store-coverage-title store-coverage-found' }, 'Coverage found'),
         el('p', {}, `Viasat internet is available at ${formatAddress(address)}.`),
       );
-      const offered = plans
-        .filter((plan) => !result.plans.length || result.plans.includes(plan.sku));
+      // an address's plan list wins; without one, every plan not marked address_only
+      const offered = plans.filter((plan) => (result.plans.length
+        ? result.plans.includes(plan.sku)
+        : attribute(plan, 'address_only') !== 'yes'));
       planList.replaceChildren(...offered.map((plan) => buildPlanCard(plan, planName)));
       serviceAddress.textContent = formatAddress(address);
       orderForm.hidden = false;
@@ -467,11 +497,78 @@ export default async function decorate(block) {
     }
     const message = status === 'need-zip'
       ? 'We couldn’t find that address. Include your ZIP code, for example “450 Ranch Rd, Marfa, TX 79843”.'
-      : `Viasat internet isn’t available at ${address ? formatAddress(address) : 'this address'} in this demo.`;
+      : `Viasat internet isn’t available at ${address ? formatAddress(address) : result.typed || 'this address'} in this demo.`;
     coverage.append(
       el('p', { class: 'store-coverage-title store-coverage-none' }, 'Not available'),
       el('p', {}, message),
     );
+  };
+
+  // "Please confirm your address": the found (recommended) address or what was typed (original)
+  const confirmAddress = (lookup) => {
+    const found = result;
+    const typed = [lookup.addressLine1, lookup.addressLine2].filter(Boolean).join(', ');
+    const recommended = formatAddress(found.address);
+    const same = addressKey(typed) === addressKey(recommended);
+
+    result = null;
+    renderCoverage();
+
+    const titleId = nextId('confirm-title');
+    const title = el('h3', { class: 'store-confirm-title', id: titleId, tabindex: '-1' }, 'Please confirm your address');
+    const optionsName = nextId('confirm');
+    const options = same
+      ? el('p', { class: 'store-confirm-address' }, recommended)
+      : el(
+        'fieldset',
+        { class: 'store-confirm-options', 'aria-labelledby': titleId },
+        buildChoice('radio', optionsName, 'recommended', 'Recommended', recommended),
+        buildChoice('radio', optionsName, 'original', 'Original', typed),
+      );
+    if (!same) options.querySelector('input[value="recommended"]').checked = true;
+
+    const showResult = () => {
+      confirmPanel.hidden = true;
+      confirmPanel.replaceChildren();
+      renderCoverage();
+      coverage.focus({ preventScroll: true });
+    };
+    const edit = el('button', { type: 'button', class: 'button secondary' }, 'Edit my address');
+    const next = el('button', { type: 'button', class: 'button primary' }, 'Continue');
+    edit.addEventListener('click', () => {
+      confirmPanel.hidden = true;
+      confirmPanel.replaceChildren();
+      addressInput.focus();
+      addressInput.select();
+    });
+    next.addEventListener('click', () => {
+      const choice = same ? 'recommended' : options.querySelector('input:checked')?.value;
+      if (choice === 'original') {
+        result = {
+          status: 'unavailable', address: null, plans: [], typed,
+        };
+      } else {
+        // the accepted address replaces what was typed, in the field and in the saved lookup
+        const {
+          street, city, region, postalCode,
+        } = found.address;
+        const line1 = `${street}, ${city}, ${region} ${postalCode}`;
+        addressInput.value = line1;
+        result = found;
+        cart.lookup = { ...lookup, addressLine1: line1 };
+        cart.confirmed = true;
+        saveCart(cart);
+      }
+      showResult();
+    });
+
+    confirmPanel.replaceChildren(
+      title,
+      options,
+      el('div', { class: 'store-confirm-actions' }, edit, next),
+    );
+    confirmPanel.hidden = false;
+    focusWhenShown(title);
   };
 
   const lookUp = async (lookup) => {
@@ -490,6 +587,10 @@ export default async function decorate(block) {
       cart.addons = [];
     }
     saveCart(cart);
+    if (result.address && !cart.confirmed) {
+      confirmAddress(lookup);
+      return;
+    }
     renderCoverage();
   };
 

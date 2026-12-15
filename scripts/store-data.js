@@ -55,6 +55,7 @@ const ATTRIBUTES = [
   ['includes', 'includes', 'Includes'],
   ['required', 'required', 'Required'],
   ['excluded_regions', 'excluded_regions', 'Not sold in'],
+  ['address_only', 'address_only', 'Only where an address lists it'],
 ];
 
 /**

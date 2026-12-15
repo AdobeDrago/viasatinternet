@@ -13,8 +13,9 @@ The store is a demo. Plans, prices, test addresses and coverage come from mock d
 3. The store finds the address in the mock coverage sheet:
    - A 5-digit ZIP in the address is matched against `postal_code`.
    - With no ZIP, the street and city are matched against `street` and `city`.
-   - Found and available: "Coverage found" and the plans for that address.
-   - Found but unavailable, or not found: a "not available at this address" message. With no ZIP and no match, the message asks the visitor to include their ZIP code.
+   - Found (available or not): "Please confirm your address" first, like buy.viasat.com. It offers the address from the sheet as "Recommended" and what was typed as "Original"; when they are the same, it shows the one address. Continue with Recommended uses the sheet's address, which also replaces the typed text in the address field. Continue with Original says that address isn't available in this demo, since only sheet addresses have coverage. "Edit my address" returns to the field. A confirmed address isn't asked about again in the same tab.
+   - Then, if available: "Coverage found" and the plans for that address. If not: a "not available at this address" message.
+   - Not found: a "not available" message without the confirmation. With no ZIP and no match, the message asks the visitor to include their ZIP code.
 4. The visitor picks a plan, then add-ons. EasyCare is one product with three tiers, so only one tier can be chosen. Add-ons excluded in the address's state are hidden.
 5. The order summary updates on every change: monthly total during the promotion, monthly total after it, and one-time total.
 6. Checkout on the same page: contact details, service address (pre-filled from the matched test address), preferred installation date, order summary.
@@ -88,6 +89,8 @@ Mock data lives in the DA folder `/data/mock/`. Everything in that folder is a s
 | Values | Source |
 | --- | --- |
 | Plan and add-on names, regular and promotional prices, promotion lengths, data and contract terms, what Unleashed Max includes, equipment lease and installation | Viasat's Plans and Add-ons pages, 2026-12-14 |
+| Unlimited Bronze, Silver and Gold 12 plans | buy.viasat.com's plan page for 450 Ranch Rd, Marfa, TX 79843, and their broadband labels, 2026-12-15 |
+| Administrative Cost Recovery Fee ($3.49/mo.) | The broadband labels on buy.viasat.com, which list it on every plan |
 | `excluded_regions` on the EasyCare tiers | The Add-ons page's legal text: EasyCare and EasyCare+ are not available in AK or HI; EasyCare Premium is not available in AK, HI, CA or FL |
 | SKUs and `url_key` values | Made up for the demo, following the Commerce naming pattern |
 | The test addresses | 23 from the address-suggestion list in PR #65 (the `address-suggestion` sheet in DA), plus Bethel, AK added for the Alaska rule. Fictional addresses, not customer data. |
@@ -97,7 +100,8 @@ The made-up coverage rows each test one result:
 
 - **New York, Philadelphia, Seattle:** city addresses that are not available.
 - **Ely, NV and Norway, ME:** rural addresses that are also not available, so "not available" is not the same as "city".
-- **Kayenta, AZ:** the only row with a `plans` list (Essentials and Unleashed), to test limiting plans by address. Viasat's site says plans are "not available in all areas" but does not say where.
+- **Kayenta, AZ:** a `plans` list with only Essentials and Unleashed, to test limiting plans by address. Viasat's site says plans are "not available in all areas" but does not say where.
+- **Marfa, TX:** a `plans` list with only the Unlimited Bronze, Silver and Gold 12 plans, because buy.viasat.com offered that plan family for this address. This one row's plans are real, not made up; its coverage is still a test case. The three plans are marked `address_only`, so no other address shows them.
 - **Quincy, CA:** the one California address, to test the CA rule on EasyCare Premium.
 - **Bethel, AK:** the one Alaska address, to test the AK rule that hides every EasyCare tier, including the one Unleashed Max normally includes.
 
@@ -130,25 +134,29 @@ The sheet is flat so authors can edit it. `getProducts()` turns each row into a 
 | includes | SKUs included free with this product | `attributes` (`includes`) |
 | required | `yes` = added to every order | `attributes` (`required`) |
 | excluded_regions | States where it is not sold, comma-separated | `attributes` (`excluded_regions`) |
+| address_only | `yes` = a plan offered only at addresses whose coverage `plans` cell lists it | `attributes` (`address_only`) |
 
 Data:
 
-| sku | url_key | type | name | short_description | parent_sku | billing | price_regular | price_promo | promo_months | data | contract | badge | includes | required | excluded_regions |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| VS-PLAN-ESSENTIALS | essentials | plan | Essentials | Reliable internet for lighter data users. | | monthly | 69.99 | 39.99 | 12 | 150 GB high-speed, unlimited standard | 24-month contract | Most affordable | | | |
-| VS-PLAN-UNLEASHED | unleashed | plan | Unleashed | Faster internet for households who stream. | | monthly | 99.99 | 69.99 | 12 | Unlimited high-speed | No contract | Best value | | | |
-| VS-PLAN-UNLEASHED-MAX | unleashed-max | plan | Unleashed Max | Max internet for super users & fully connected homes. | | monthly | 179.99 | 109.99 | 12 | Unlimited high-speed, priority network | No contract | Maximum performance | VS-EASYCARE | | |
-| VS-FEE-EQUIPMENT | equipment-lease | fee | Equipment lease | | | monthly | 15.00 | | | | | | | yes | |
-| VS-FEE-INSTALL | professional-installation | fee | Professional installation | | | one_time | 0.00 | | | | | | | yes | |
-| VS-FEE-ACTIVATION | activation-fee | fee | Activation fee | | | one_time | TBD | | | | | | | yes | |
-| VS-CYBERPROTECT | cyberprotect | addon | Viasat CyberProtect | Cybersecurity powered by Bitdefender. | | monthly | 6.99 | 0.00 | 1 | | | | | | |
-| VS-VOICE | voice | addon | Viasat Voice | Home phone service that works with your Viasat internet. | | monthly | 35.00 | 25.00 | 3 | | | | | | |
-| VS-EASYCARE-GROUP | easycare | addon | EasyCare | Enhanced support options. | | monthly | | | | | | | | | |
-| VS-EASYCARE | easycare-basic | addon | EasyCare | Basic support for your service and equipment. | VS-EASYCARE-GROUP | monthly | 9.99 | 0.00 | 3 | | | | | | AK, HI |
-| VS-EASYCARE-PLUS | easycare-plus | addon | EasyCare+ | Adds a dedicated team of tech experts. | VS-EASYCARE-GROUP | monthly | 14.99 | 0.00 | 3 | | | | | | AK, HI |
-| VS-EASYCARE-PREMIUM | easycare-premium | addon | EasyCare Premium | Adds coverage for your eligible devices. | VS-EASYCARE-GROUP | monthly | 24.99 | 9.99 | 3 | | | | | | AK, HI, CA, FL |
+| sku | url_key | type | name | short_description | parent_sku | billing | price_regular | price_promo | promo_months | data | contract | badge | includes | required | excluded_regions | address_only |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| VS-PLAN-ESSENTIALS | essentials | plan | Essentials | Reliable internet for lighter data users. | | monthly | 69.99 | 39.99 | 12 | 150 GB high-speed, unlimited standard | 24-month contract | Most affordable | | | | |
+| VS-PLAN-UNLEASHED | unleashed | plan | Unleashed | Faster internet for households who stream. | | monthly | 99.99 | 69.99 | 12 | Unlimited high-speed | No contract | Best value | | | | |
+| VS-PLAN-UNLEASHED-MAX | unleashed-max | plan | Unleashed Max | Max internet for super users & fully connected homes. | | monthly | 179.99 | 109.99 | 12 | Unlimited high-speed, priority network | No contract | Maximum performance | VS-EASYCARE | | | |
+| VS-PLAN-BRONZE-12 | unlimited-bronze-12 | plan | Unlimited Bronze 12 | Download speeds up to 12 Mbps. | | monthly | 99.99 | 69.99 | 3 | 35 GB high-speed, unlimited standard | 24-month contract | | | | | yes |
+| VS-PLAN-SILVER-12 | unlimited-silver-12 | plan | Unlimited Silver 12 | Download speeds up to 12 Mbps. | | monthly | 149.99 | 99.99 | 3 | 45 GB high-speed, unlimited standard | 24-month contract | | | | | yes |
+| VS-PLAN-GOLD-12 | unlimited-gold-12 | plan | Unlimited Gold 12 | Download speeds up to 12 Mbps. | | monthly | 199.99 | 149.99 | 3 | 65 GB high-speed, unlimited standard | 24-month contract | | | | | yes |
+| VS-FEE-EQUIPMENT | equipment-lease | fee | Equipment lease | | | monthly | 15.00 | | | | | | | yes | | |
+| VS-FEE-INSTALL | professional-installation | fee | Professional installation | | | one_time | 0.00 | | | | | | | yes | | |
+| VS-FEE-ADMIN | administrative-cost-recovery-fee | fee | Administrative Cost Recovery Fee | | | monthly | 3.49 | | | | | | | yes | | |
+| VS-CYBERPROTECT | cyberprotect | addon | Viasat CyberProtect | Cybersecurity powered by Bitdefender. | | monthly | 6.99 | 0.00 | 1 | | | | | | | |
+| VS-VOICE | voice | addon | Viasat Voice | Home phone service that works with your Viasat internet. | | monthly | 35.00 | 25.00 | 3 | | | | | | | |
+| VS-EASYCARE-GROUP | easycare | addon | EasyCare | Enhanced support options. | | monthly | | | | | | | | | | |
+| VS-EASYCARE | easycare-basic | addon | EasyCare | Basic support for your service and equipment. | VS-EASYCARE-GROUP | monthly | 9.99 | 0.00 | 3 | | | | | | AK, HI | |
+| VS-EASYCARE-PLUS | easycare-plus | addon | EasyCare+ | Adds a dedicated team of tech experts. | VS-EASYCARE-GROUP | monthly | 14.99 | 0.00 | 3 | | | | | | AK, HI | |
+| VS-EASYCARE-PREMIUM | easycare-premium | addon | EasyCare Premium | Adds coverage for your eligible devices. | VS-EASYCARE-GROUP | monthly | 24.99 | 9.99 | 3 | | | | | | AK, HI, CA, FL | |
 
-The activation fee is TBD: every page says a one-time activation fee "may be charged at the time of sale" but none gives an amount, so it needs an answer from Viasat. A row without a number in `price_regular` is skipped, so the store shows no activation fee until it is priced. Voice is $35/mo. with $10/mo. off for the first 3 months, from the Voice page (`/satellite-internet/add-ons/voip/`).
+There is no activation fee row. The marketing pages say a one-time activation fee "may be charged at the time of sale" without an amount, and the broadband labels on buy.viasat.com, which list every fee, don't include one. If Viasat confirms an amount, add it as a `fee` row with `required` set to `yes`. A row without a number in `price_regular` is skipped. Voice is $35/mo. with $10/mo. off for the first 3 months, from the Voice page (`/satellite-internet/add-ons/voip/`).
 
 The DA sheets are the only copy of the mock data; the code has none. If a sheet is missing, fails to load or has no rows, the store shows "Store unavailable" in place of the coverage result and plans, and logs the reason in the browser console. The tables in this document record what the sheets held when this was written.
 
@@ -208,7 +216,7 @@ Data:
 | 31 Pine Hollow Dr | Jasper | AR | 72641 | yes | | All plans |
 | 3500 Mesa Verde Rd | Kayenta | AZ | 86033 | yes | VS-PLAN-ESSENTIALS, VS-PLAN-UNLEASHED | No Unleashed Max |
 | 42 Lakeview Ct | Lander | WY | 82520 | yes | | All plans |
-| 450 Ranch Rd | Marfa | TX | 79843 | yes | | All plans |
+| 450 Ranch Rd | Marfa | TX | 79843 | yes | VS-PLAN-BRONZE-12, VS-PLAN-SILVER-12, VS-PLAN-GOLD-12 | Unlimited Bronze, Silver and Gold 12 plans only |
 | 5 Mill Pond Way | Norway | ME | 04268 | no | | Rural, not available; ZIP with a leading zero |
 | 560 Cedar Creek Dr | Ozark | MO | 65721 | yes | | All plans |
 | 600 Main St | Pagosa Springs | CO | 81147 | yes | | All plans |
@@ -238,23 +246,23 @@ Fill in the `commerce-*` and `headers` values in the site config and set `store-
 | `excluded_regions` | Product attribute, or a rule on the service address's state | |
 | `url_key` and `/products/{url_key}/{sku}` | Commerce URL key; product pages from the boilerplate's `product-details` block, with authored content from `/enrichment/` | Generated product pages are not part of #51 |
 | `/data/mock/store-coverage`, read by `checkCoverage()` | Viasat's real availability service | Not part of Commerce. It is an outside service with its own contract. |
-| Matching a typed address against test addresses | A real address service with suggestions | The store's own address field can then be replaced by the site's address lookup |
+| Matching a typed address against test addresses, and the "Please confirm your address" step | A real address service with suggestions and a standardized (recommended) address | The confirmation step stays; only its recommended address comes from the service. The store's own address field can then be replaced by the site's address lookup. |
 | `sessionStorage` cart in `scripts/store-cart.js` | Cart drop-in (`@dropins/storefront-cart`) on `commerce-core-endpoint` | Needs the drop-ins installed. The idle notice keeps working the same way. |
 | `placeOrder()` shows a confirmation and sends nothing | Checkout drop-in or Viasat's order system | Payment and order placement need their own ticket and a privacy review |
 
 ## 5. How to test
 
-The `/store` page must first be authored in DA: one `store` block with a heading, a short paragraph and a link (any URL) whose text is the button label. Then run the site locally with `npx -y @adobe/aem-cli up` and open `http://localhost:3000/store`, or open the branch preview `51-store-spike--viasatinternet--adobedrago.aem.page/store`. Type each address into the store's address field and press "Check availability".
+The `/store` page must first be authored in DA: one `store` block with a heading, a short paragraph and a link (any URL) whose text is the button label. Then run the site locally with `npx -y @adobe/aem-cli up` and open `http://localhost:3000/store`, or open the branch preview `51-store-spike--viasatinternet--adobedrago.aem.page/store`. Type each address into the store's address field, press "Check availability", then press "Continue" to accept the recommended address.
 
 Addresses that find plans:
 
 | Type | Expected |
 | --- | --- |
-| `100 Main St, Ashford, AL 36312` | All three plans |
-| `450 Ranch Rd, Marfa, TX 79843` | All three plans |
-| `79843` | All three plans (ZIP alone is enough) |
-| `450 Ranch Rd, Marfa` | All three plans (matched by street and city, no ZIP) |
-| `100 Main St Apt 4B, Durango, CO 81301` | All three plans, unit carried to checkout |
+| `100 Main St, Ashford, AL 36312` | Essentials, Unleashed and Unleashed Max |
+| `450 Ranch Rd, Marfa, TX 79843` | Unlimited Bronze, Silver and Gold 12 only |
+| `79843` | The same as Marfa (ZIP alone is enough) |
+| `450 Ranch Rd, Marfa` | The same as Marfa (matched by street and city, no ZIP) |
+| `100 Main St Apt 4B, Durango, CO 81301` | Essentials, Unleashed and Unleashed Max, unit carried to checkout |
 | `3500 Mesa Verde Rd, Kayenta, AZ 86033` | Essentials and Unleashed only |
 | `7 Sawmill Rd, Quincy, CA 95971` | All plans, EasyCare Premium hidden |
 | `200 Ridgecrest Dr, Bethel, AK 99559` | All plans, no EasyCare at all; Unleashed Max shows no included EasyCare |
@@ -277,6 +285,7 @@ From the URL, without using the address field:
 
 Other checks:
 
+- Type `450 Ranch Rd, Marfa, 99559` (Marfa's street with Bethel's ZIP): the confirmation recommends 200 Ridgecrest Dr, Bethel, AK 99559. Continue gives Bethel's plans; Original gives "Not available"; "Edit my address" puts focus back in the field. `450 Ranch Rd, Marfa, TX 79843` shows the one address with no choice.
 - Pick Unleashed Max: EasyCare shows as included, not as a paid add-on. Pick EasyCare+ instead: it replaces the included EasyCare in the summary.
 - Pick EasyCare, then EasyCare+: only one EasyCare tier stays selected.
 - Change plan or add-ons: monthly (promotion), monthly (after promotion) and one-time totals update.

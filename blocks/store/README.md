@@ -30,16 +30,65 @@ Feature: Simulated store
   Background:
     Given the store page with the store block
     And store-mode is "mock"
+    And after each address check I confirm the recommended address, unless a scenario says otherwise
+
+  Scenario: The store asks to confirm the address it found
+    When I enter "450 Ranch Rd, Marfa, 99559" and press "Check availability"
+    Then I see "Please confirm your address"
+    And "Recommended" is selected and shows 200 Ridgecrest Dr, Bethel, AK 99559
+    And "Original" shows 450 Ranch Rd, Marfa, 99559
+    And keyboard focus is on the "Please confirm your address" heading
+    And no plans are shown yet
+
+  Scenario: Continue with the recommended address
+    Given the confirmation for "450 Ranch Rd, Marfa, 99559"
+    When I press "Continue"
+    Then I see "Coverage found" for 200 Ridgecrest Dr, Bethel, AK 99559 and its plans
+    And reloading the page shows the plans again without asking
+
+  Scenario: Continue with the original address
+    Given the confirmation for "450 Ranch Rd, Marfa, 99559"
+    When I select "Original" and press "Continue"
+    Then I see "Not available" for 450 Ranch Rd, Marfa, 99559
+    And no plans are shown
+
+  Scenario: Edit the address
+    Given the confirmation for "450 Ranch Rd, Marfa, 99559"
+    When I press "Edit my address"
+    Then the confirmation closes
+    And keyboard focus is in the address field
+
+  Scenario: An address that needs no correction is still confirmed
+    When I enter "450 Ranch Rd, Marfa, TX 79843" and press "Check availability"
+    Then I see "Please confirm your address" with only 450 Ranch Rd, Marfa, TX 79843
+    And there is no choice between "Recommended" and "Original"
+
+  Scenario: No match means nothing to confirm
+    When I enter "123 Main St, Nowhere, KS 99999" and press "Check availability"
+    Then I see "Not available" without a confirmation
 
   Scenario: Covered address shows its plans
-    When I enter "450 Ranch Rd, Marfa, TX 79843" and press "Check availability"
-    Then I see "Coverage found" for 450 Ranch Rd, Marfa, TX 79843
+    When I enter "100 Main St, Ashford, AL 36312" and press "Check availability"
+    Then I see "Coverage found" for 100 Main St, Ashford, AL 36312
     And I see the Essentials, Unleashed and Unleashed Max plans
     And the address is no longer in the page URL
 
   Scenario: Address with a limited plan list
     When I enter "3500 Mesa Verde Rd, Kayenta, AZ 86033" and press "Check availability"
     Then I see only the Essentials and Unleashed plans
+
+  Scenario: An address with its own plan family
+    When I enter "450 Ranch Rd, Marfa, TX 79843" and press "Check availability"
+    Then I see only the Unlimited Bronze 12, Silver 12 and Gold 12 plans
+    And Unlimited Bronze 12 shows $69.99/mo. for 3 months, then $99.99/mo.
+
+  Scenario: Address-only plans stay at their addresses
+    When I enter "100 Main St, Ashford, AL 36312" and press "Check availability"
+    Then I don't see the Unlimited Bronze, Silver or Gold 12 plans
+
+  Scenario: Every order includes the required monthly fees
+    When I pick any plan
+    Then the summary lists Equipment lease at $15.00/mo. and Administrative Cost Recovery Fee at $3.49/mo.
 
   Scenario: Address without coverage
     When I enter "123 Broadway, New York, NY 10006" and press "Check availability"

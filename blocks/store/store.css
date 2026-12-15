@@ -68,6 +68,58 @@
   color: var(--viasat-warm-700);
 }
 
+/* address confirmation: recommended (found) or original (typed) address */
+.store .store-confirm {
+  margin-top: 1.5rem;
+  border-radius: var(--store-radius);
+  padding: 1.25rem 1.5rem;
+  background-color: var(--viasat-gray-100);
+}
+
+.store .store-confirm-title {
+  margin: 0 0 1rem;
+  font-size: var(--heading-font-size-m);
+  line-height: var(--heading-line-height-m);
+}
+
+.store .store-confirm-title:focus {
+  outline: none;
+}
+
+.store .store-confirm-title:focus-visible {
+  outline: 2px solid var(--viasat-focus);
+  outline-offset: 0.25rem;
+}
+
+.store .store-confirm-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.store .store-confirm-address {
+  margin: 0;
+  font-weight: 700;
+}
+
+.store .store-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.store .store-confirm-actions .button {
+  margin: 0;
+}
+
+.store .store-coverage:focus {
+  outline: none;
+}
+
 /* layout: order form, with the summary beside it on wide screens */
 .store .store-layout {
   display: grid;
