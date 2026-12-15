@@ -1,3 +1,4 @@
+import { createOptimizedPicture } from '../../scripts/aem.js';
 import { replaceLinkWithAddressForm } from '../../scripts/address-lookup.js';
 
 const LOOKUP_TEXT = 'check availability';
@@ -66,6 +67,18 @@ export default function decorate(block) {
     while (next) {
       if (next.tagName === 'P') next.classList.add('hero-lookup-disclaimer');
       next = next.nextElementSibling;
+    }
+  }
+
+  if (media) {
+    const img = media.querySelector('img');
+    if (img?.src) {
+      // Mobile heroes are up to 600px tall; request 1200px width so 2:1 images stay sharp
+      const optimized = createOptimizedPicture(img.src, img.alt, true, [
+        { media: '(min-width: 600px)', width: '2000' },
+        { width: '1200' },
+      ]);
+      media.querySelector('picture').replaceWith(optimized);
     }
   }
 
