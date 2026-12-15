@@ -1,4 +1,6 @@
+import { toCamelCase } from '../../scripts/aem.js';
 import { replaceLinkWithAddressForm } from '../../scripts/address-lookup.js';
+import { fetchPlaceholders } from '../../scripts/placeholders.js';
 import { getConfigValue, loadStoreConfig } from '../../scripts/store-config.js';
 import {
   attribute, checkCoverage, getProducts, placeOrder, splitList,
@@ -12,6 +14,7 @@ import {
  * Authored cell = introduction; its link becomes the address form (scripts/address-lookup.js).
  * The plans, add-ons, summary, checkout and confirmation are built from scripts/store-data.js,
  * which returns Catalog Service ProductView objects. Nothing is ordered or sent.
+ * Every visible text comes from the DA placeholders sheet (/placeholders), keys in TEXT_KEYS.
  */
 
 const ADDRESS_PARAMS = ['addressLine1', 'addressLine2', 'countryCode'];
@@ -20,6 +23,88 @@ const finalPrice = (product) => product?.price?.final?.amount?.value ?? 0;
 const regularPrice = (product) => product?.price?.regular?.amount?.value ?? 0;
 const isMonthly = (product) => attribute(product, 'billing') !== 'one_time';
 const promoMonths = (product) => parseInt(attribute(product, 'promo_months'), 10) || 0;
+
+/** The placeholders the store needs. A missing one stops the store and is named in the console. */
+const TEXT_KEYS = [
+  'store-check-availability',
+  'store-unavailable-title',
+  'store-unavailable-text',
+  'store-confirm-heading',
+  'store-confirm-recommended',
+  'store-confirm-original',
+  'store-confirm-edit',
+  'store-confirm-continue',
+  'store-coverage-found',
+  'store-coverage-found-text',
+  'store-not-available',
+  'store-not-available-text',
+  'store-this-address',
+  'store-need-zip-text',
+  'store-plans-heading',
+  'store-addons-heading',
+  'store-no-addon',
+  'store-included-with-plan',
+  'store-per-month',
+  'store-promo',
+  'store-promo-free',
+  'store-promo-first-month',
+  'store-promo-months',
+  'store-checkout-heading',
+  'store-first-name',
+  'store-last-name',
+  'store-email',
+  'store-phone',
+  'store-service-address',
+  'store-change-address',
+  'store-install-date',
+  'store-demo-notice',
+  'store-place-order',
+  'store-summary-heading',
+  'store-included',
+  'store-free',
+  'store-total-monthly',
+  'store-total-later',
+  'store-total-due',
+  'store-idle-title',
+  'store-idle-text',
+  'store-idle-button',
+  'store-idle-dismiss',
+  'store-order-placed',
+  'store-order-reference',
+  'store-order-plan',
+  'store-start-over',
+];
+
+/** Shown only when the placeholders sheet itself cannot load, so it cannot come from there. */
+const NO_TEXT = {
+  title: 'Store unavailable',
+  text: 'The store is unavailable right now. Please try again later.',
+};
+
+let words = null;
+
+/**
+ * Loads the placeholders sheet and checks that every key in TEXT_KEYS has text.
+ * @returns {Promise<void>} Rejects naming the missing keys
+ */
+async function loadText() {
+  const placeholders = await fetchPlaceholders();
+  const missing = TEXT_KEYS.filter((key) => !placeholders[toCamelCase(key)]);
+  if (missing.length === TEXT_KEYS.length) throw new Error('store: /placeholders.json did not load or has no store keys');
+  if (missing.length) throw new Error(`store: /placeholders.json is missing ${missing.join(', ')}`);
+  words = placeholders;
+}
+
+/**
+ * Text for a placeholder key, with {name} slots filled from values.
+ * @param {string} key Placeholder key, as in the sheet's Key column
+ * @param {object} [values] Values for the {name} slots
+ * @returns {string}
+ */
+function text(key, values = {}) {
+  const raw = words?.[toCamelCase(key)] ?? '';
+  return raw.replace(/\{(\w+)\}/g, (slot, name) => (name in values ? values[name] : slot));
+}
 
 let idCount = 0;
 const nextId = (name) => {
@@ -50,16 +135,16 @@ function el(tag, props = {}, ...children) {
 
 /** "$39.99/mo." or "$0.00" */
 function priceText(value, monthly) {
-  return monthly ? `${usd(value)}/mo.` : usd(value);
+  return monthly ? text('store-per-month', { price: usd(value) }) : usd(value);
 }
 
 /** "for 12 months, then $69.99/mo." or '' */
 function promoText(product) {
   const months = promoMonths(product);
   if (!months || finalPrice(product) === regularPrice(product)) return '';
-  const term = months === 1 ? 'the first month' : `${months} months`;
-  const then = priceText(regularPrice(product), isMonthly(product));
-  return finalPrice(product) === 0 ? `Free for ${term}, then ${then}` : `for ${term}, then ${then}`;
+  const term = months === 1 ? text('store-promo-first-month') : text('store-promo-months', { months });
+  const price = priceText(regularPrice(product), isMonthly(product));
+  return text(finalPrice(product) === 0 ? 'store-promo-free' : 'store-promo', { term, price });
 }
 
 function formatAddress(address) {
@@ -158,7 +243,7 @@ function buildChoice(type, name, value, label, price, note) {
 }
 
 function addonPrice(product, included) {
-  if (included) return 'Included with your plan';
+  if (included) return text('store-included-with-plan');
   const promo = promoText(product);
   if (promo && finalPrice(product) === 0) return promo;
   return [priceText(finalPrice(product), isMonthly(product)), promo].filter(Boolean).join(' ');
@@ -175,9 +260,16 @@ export default async function decorate(block) {
   });
   block.replaceChildren(intro);
 
+  let textError = null;
+  try {
+    await loadText();
+  } catch (error) {
+    textError = error;
+  }
+
   let link = intro.querySelector('a[href]');
   if (!link) {
-    link = el('a', { href: window.location.pathname }, 'Check availability');
+    link = el('a', { href: window.location.pathname }, text('store-check-availability'));
     intro.append(el('p', {}, link));
   }
   const addressForm = replaceLinkWithAddressForm(link, { unitField: true });
@@ -188,19 +280,21 @@ export default async function decorate(block) {
   const confirmPanel = el('section', { class: 'store-confirm', hidden: true });
   block.append(coverage, confirmPanel);
 
-  // the store data could not load (a missing or empty sheet, or no catalog): say so, log why
+  // the store's text or data could not load (a missing or empty sheet, or no catalog):
+  // say so, log why
   const showUnavailable = (error) => {
     // eslint-disable-next-line no-console
-    console.error('store: data could not load', error);
+    console.error('store: could not load', error);
     coverage.replaceChildren(
-      el('p', { class: 'store-coverage-title store-coverage-none' }, 'Store unavailable'),
-      el('p', {}, 'The store is unavailable right now. Please try again later.'),
+      el('p', { class: 'store-coverage-title store-coverage-none' }, text('store-unavailable-title') || NO_TEXT.title),
+      el('p', {}, text('store-unavailable-text') || NO_TEXT.text),
     );
   };
 
   await loadStoreConfig();
   let products;
   try {
+    if (textError) throw textError;
     products = await getProducts();
   } catch (error) {
     // still move an address out of the URL, kept for this tab so a reload tries again
@@ -212,6 +306,8 @@ export default async function decorate(block) {
       addressInput.value = fromUrl.addressLine1;
       if (unitInput) unitInput.value = fromUrl.addressLine2 || '';
     }
+    // without the text there is no checkout to reach, so hide the address form too
+    if (textError) addressForm.hidden = true;
     showUnavailable(error);
     return;
   }
@@ -239,13 +335,13 @@ export default async function decorate(block) {
   const plansFieldset = el(
     'fieldset',
     { class: 'store-step store-plans' },
-    el('legend', { id: plansHeading }, el('h2', {}, 'Choose your plan')),
+    el('legend', { id: plansHeading }, el('h2', {}, text('store-plans-heading'))),
     planList,
   );
   const addonsFieldset = el(
     'fieldset',
     { class: 'store-step store-addons', hidden: true },
-    el('legend', {}, el('h2', {}, 'Add to your plan')),
+    el('legend', {}, el('h2', {}, text('store-addons-heading'))),
   );
   const addonList = el('div', { class: 'store-addon-list' });
   addonsFieldset.append(addonList);
@@ -260,33 +356,33 @@ export default async function decorate(block) {
     );
   };
   const serviceAddress = el('p', { class: 'store-service-address' });
-  const changeAddress = el('button', { type: 'button', class: 'store-link-button' }, 'Change address');
+  const changeAddress = el('button', { type: 'button', class: 'store-link-button' }, text('store-change-address'));
   const checkoutFieldset = el(
     'fieldset',
     { class: 'store-step store-checkout', hidden: true },
-    el('legend', {}, el('h2', {}, 'Checkout')),
+    el('legend', {}, el('h2', {}, text('store-checkout-heading'))),
     el(
       'div',
       { class: 'store-fields' },
-      field('First name', {
+      field(text('store-first-name'), {
         name: 'firstName', autocomplete: 'given-name', required: true, type: 'text',
       }),
-      field('Last name', {
+      field(text('store-last-name'), {
         name: 'lastName', autocomplete: 'family-name', required: true, type: 'text',
       }),
-      field('Email', {
+      field(text('store-email'), {
         name: 'email', autocomplete: 'email', required: true, type: 'email',
       }),
-      field('Phone', {
+      field(text('store-phone'), {
         name: 'phone', autocomplete: 'tel', required: true, type: 'tel',
       }),
     ),
-    el('div', { class: 'store-field store-field-address' }, el('span', { class: 'store-field-label' }, 'Service address'), serviceAddress, changeAddress),
-    field('Preferred installation date', {
+    el('div', { class: 'store-field store-field-address' }, el('span', { class: 'store-field-label' }, text('store-service-address')), serviceAddress, changeAddress),
+    field(text('store-install-date'), {
       name: 'installDate', type: 'date', required: true, min: tomorrow(),
     }),
-    el('p', { class: 'store-demo-notice' }, getConfigValue('store-demo-notice')),
-    el('button', { type: 'submit', class: 'button primary' }, 'Place demo order'),
+    el('p', { class: 'store-demo-notice' }, text('store-demo-notice')),
+    el('button', { type: 'submit', class: 'button primary' }, text('store-place-order')),
   );
   orderForm.append(plansFieldset, addonsFieldset, checkoutFieldset);
 
@@ -294,8 +390,8 @@ export default async function decorate(block) {
   const summaryTotals = el('dl', { class: 'store-summary-totals' });
   const summary = el(
     'aside',
-    { class: 'store-summary', 'aria-label': 'Order summary', hidden: true },
-    el('h2', {}, 'Order summary'),
+    { class: 'store-summary', 'aria-label': text('store-summary-heading'), hidden: true },
+    el('h2', {}, text('store-summary-heading')),
     summaryLines,
     summaryTotals,
   );
@@ -304,15 +400,15 @@ export default async function decorate(block) {
   const confirmation = el('section', { class: 'store-confirmation', tabindex: '-1', hidden: true });
 
   const idleTitle = nextId('heading');
-  const idleCta = el('button', { type: 'button', class: 'button primary' }, 'Complete your order');
-  const idleClose = el('button', { type: 'button', class: 'store-idle-close', 'aria-label': 'Dismiss' });
+  const idleCta = el('button', { type: 'button', class: 'button primary' }, text('store-idle-button'));
+  const idleClose = el('button', { type: 'button', class: 'store-idle-close', 'aria-label': text('store-idle-dismiss') });
   const idle = el(
     'div',
     {
       class: 'store-idle', role: 'region', 'aria-labelledby': idleTitle, hidden: true,
     },
-    el('p', { class: 'store-idle-title', id: idleTitle }, 'Still thinking it over?'),
-    el('p', {}, 'Your plan is saved. Finish your order while it’s still here.'),
+    el('p', { class: 'store-idle-title', id: idleTitle }, text('store-idle-title')),
+    el('p', {}, text('store-idle-text')),
     idleCta,
     idleClose,
   );
@@ -365,8 +461,8 @@ export default async function decorate(block) {
         oneTime += now;
       }
       let price = priceText(now, monthly);
-      if (included) price = 'Included';
-      else if (!monthly && now === 0) price = 'Free';
+      if (included) price = text('store-included');
+      else if (!monthly && now === 0) price = text('store-free');
       return el(
         'li',
         {},
@@ -375,9 +471,9 @@ export default async function decorate(block) {
       );
     }));
     summaryTotals.replaceChildren(
-      el('div', {}, el('dt', {}, 'Monthly, with promotions'), el('dd', {}, priceText(monthlyNow, true))),
-      el('div', {}, el('dt', {}, 'Monthly, after promotions end'), el('dd', {}, priceText(monthlyLater, true))),
-      el('div', {}, el('dt', {}, 'Due at installation'), el('dd', {}, usd(oneTime))),
+      el('div', {}, el('dt', {}, text('store-total-monthly')), el('dd', {}, priceText(monthlyNow, true))),
+      el('div', {}, el('dt', {}, text('store-total-later')), el('dd', {}, priceText(monthlyLater, true))),
+      el('div', {}, el('dt', {}, text('store-total-due')), el('dd', {}, usd(oneTime))),
     );
   };
 
@@ -396,7 +492,7 @@ export default async function decorate(block) {
           return choice;
         });
         if (!includedTier) {
-          const none = buildChoice('radio', name, '', `No ${product.name}`);
+          const none = buildChoice('radio', name, '', text('store-no-addon', { name: product.name }));
           none.querySelector('input').checked = !values.some((v) => cart.addons.includes(v.sku));
           choices.unshift(none);
         }
@@ -475,8 +571,8 @@ export default async function decorate(block) {
     const { status, address } = result;
     if (status === 'available') {
       coverage.append(
-        el('p', { class: 'store-coverage-title store-coverage-found' }, 'Coverage found'),
-        el('p', {}, `Viasat internet is available at ${formatAddress(address)}.`),
+        el('p', { class: 'store-coverage-title store-coverage-found' }, text('store-coverage-found')),
+        el('p', {}, text('store-coverage-found-text', { address: formatAddress(address) })),
       );
       // an address's plan list wins; without one, every plan not marked address_only
       const offered = plans.filter((plan) => (result.plans.length
@@ -495,11 +591,12 @@ export default async function decorate(block) {
       }
       return;
     }
+    const where = address ? formatAddress(address) : result.typed || text('store-this-address');
     const message = status === 'need-zip'
-      ? 'We couldn’t find that address. Include your ZIP code, for example “450 Ranch Rd, Marfa, TX 79843”.'
-      : `Viasat internet isn’t available at ${address ? formatAddress(address) : result.typed || 'this address'} in this demo.`;
+      ? text('store-need-zip-text')
+      : text('store-not-available-text', { address: where });
     coverage.append(
-      el('p', { class: 'store-coverage-title store-coverage-none' }, 'Not available'),
+      el('p', { class: 'store-coverage-title store-coverage-none' }, text('store-not-available')),
       el('p', {}, message),
     );
   };
@@ -515,15 +612,15 @@ export default async function decorate(block) {
     renderCoverage();
 
     const titleId = nextId('confirm-title');
-    const title = el('h3', { class: 'store-confirm-title', id: titleId, tabindex: '-1' }, 'Please confirm your address');
+    const title = el('h3', { class: 'store-confirm-title', id: titleId, tabindex: '-1' }, text('store-confirm-heading'));
     const optionsName = nextId('confirm');
     const options = same
       ? el('p', { class: 'store-confirm-address' }, recommended)
       : el(
         'fieldset',
         { class: 'store-confirm-options', 'aria-labelledby': titleId },
-        buildChoice('radio', optionsName, 'recommended', 'Recommended', recommended),
-        buildChoice('radio', optionsName, 'original', 'Original', typed),
+        buildChoice('radio', optionsName, 'recommended', text('store-confirm-recommended'), recommended),
+        buildChoice('radio', optionsName, 'original', text('store-confirm-original'), typed),
       );
     if (!same) options.querySelector('input[value="recommended"]').checked = true;
 
@@ -533,8 +630,8 @@ export default async function decorate(block) {
       renderCoverage();
       coverage.focus({ preventScroll: true });
     };
-    const edit = el('button', { type: 'button', class: 'button secondary' }, 'Edit my address');
-    const next = el('button', { type: 'button', class: 'button primary' }, 'Continue');
+    const edit = el('button', { type: 'button', class: 'button secondary' }, text('store-confirm-edit'));
+    const next = el('button', { type: 'button', class: 'button primary' }, text('store-confirm-continue'));
     edit.addEventListener('click', () => {
       confirmPanel.hidden = true;
       confirmPanel.replaceChildren();
@@ -628,12 +725,12 @@ export default async function decorate(block) {
     coverage.hidden = true;
     addressForm.hidden = true;
     confirmation.replaceChildren(
-      el('h2', {}, 'Your demo order is placed'),
-      el('p', { class: 'store-demo-notice' }, getConfigValue('store-demo-notice')),
-      el('p', {}, 'Reference: ', el('strong', {}, orderNumber)),
-      el('p', {}, `${plan.name} at ${formatAddress(result.address)}`),
+      el('h2', {}, text('store-order-placed')),
+      el('p', { class: 'store-demo-notice' }, text('store-demo-notice')),
+      el('p', {}, `${text('store-order-reference')} `, el('strong', {}, orderNumber)),
+      el('p', {}, text('store-order-plan', { plan: plan.name, address: formatAddress(result.address) })),
       el('ul', { class: 'store-confirmation-items' }, items.slice(1).map(({ product }) => el('li', {}, product.name))),
-      el('p', {}, el('a', { href: window.location.pathname, class: 'button secondary' }, 'Start over')),
+      el('p', {}, el('a', { href: window.location.pathname, class: 'button secondary' }, text('store-start-over'))),
     );
     confirmation.hidden = false;
     confirmation.scrollIntoView({ block: 'start' });

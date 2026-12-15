@@ -1,6 +1,6 @@
 # Store: simulated shopping and checkout (data plan)
 
-Status: built on branch `51-store-spike` and tested locally, issue [#51](https://github.com/AdobeDrago/viasatinternet/issues/51). Prices taken from the Plans and Add-ons pages on 2026-12-14.
+Status: built on branch `feature/51-one-page-store-demo` and tested locally, issue [#51](https://github.com/AdobeDrago/viasatinternet/issues/51). Prices taken from the Plans and Add-ons pages on 2026-12-14.
 
 The store is a demo. Plans, prices, test addresses and coverage come from mock data, nothing is ordered and no personal data leaves the browser. It follows the [Adobe Commerce boilerplate](https://github.com/hlxsites/aem-boilerplate-commerce) wherever it can: the same site config keys, the same product data shape (Catalog Service `ProductView`) and the same product URL pattern. Connecting Adobe Commerce later fills in config values and swaps the mock data source; the store's UI does not change.
 
@@ -32,6 +32,7 @@ With the POC setting (`store-entry: param`), existing pages keep today's behavio
 | `scripts/store-config.js` | `loadStoreConfig()` once, then `getConfigValue(key)` and `getHeaders(scope)`, with the same names and arguments as the boilerplate's `@dropins/tools/lib/aem/configs.js` (synchronous after loading, like the boilerplate's after `initializeConfig`) |
 | `scripts/store-data.js` | The only place that reads data: `getProducts(skus)`, `checkCoverage(address)`, `placeOrder(cart)`. In mock mode it reads the `/data/mock/` sheets and returns `ProductView` objects. |
 | `scripts/store-cart.js` | Session cart (selection, address) and the idle timer |
+| `scripts/placeholders.js` | The boilerplate's `fetchPlaceholders()`, unchanged. The store reads all its text through it (section 3, "Store text"). |
 | `scripts/address-lookup.js` | Unchanged, except reading `store-entry` and replacing the authored destination with `/store` when it applies |
 
 The Commerce drop-ins (`@dropins/*`) are not installed. They are copied into `scripts/__dropins__` by an npm install step, which this project does not have, and the cart and checkout drop-ins need a real Commerce backend.
@@ -58,8 +59,7 @@ In the site config's `public.default` section, served at `/config.json`: the sam
       },
       "store-mode": "mock",
       "store-entry": "param",
-      "store-abandon-delay-seconds": 20,
-      "store-demo-notice": "This is a demo. No order is placed and no information is sent."
+      "store-abandon-delay-seconds": 20
     }
   }
 }
@@ -74,11 +74,10 @@ In the site config's `public.default` section, served at `/config.json`: the sam
 | `store-mode` | `mock` | Where product data comes from. `mock` reads the `/data/mock/` sheets. `commerce` reads Adobe Commerce. |
 | `store-entry` | `param` | Where the address lookup on existing pages sends visitors. `param`: to `/store` only when the page URL has `?store=1`, otherwise buy.viasat.com. `always`: every lookup goes to `/store`. `off`: always buy.viasat.com. |
 | `store-abandon-delay-seconds` | `20` | Idle time before "Still thinking it over?" |
-| `store-demo-notice` | demo text | Shown on checkout and confirmation |
 
 Everything in `public` is served to every visitor. It must never hold a secret; the Catalog Service `x-api-key` is a public key by design.
 
-While the site serves no `/config.json`, `scripts/store-config.js` uses built-in defaults: `store-mode: mock`, `store-entry: param`, `store-abandon-delay-seconds: 20` and the demo notice above. So the POC needs no site config change; a config value, once set, overrides the default.
+While the site serves no `/config.json`, `scripts/store-config.js` uses built-in defaults: `store-mode: mock`, `store-entry: param`, and `store-abandon-delay-seconds: 20`. So the POC needs no site config change; a config value, once set, overrides the default.
 
 ## 3. Mock data
 
@@ -231,6 +230,64 @@ Data:
 
 Any address not in this sheet is not available.
 
+### Store text
+
+Every word the store shows, apart from the authored introduction and the product data, comes from the site's placeholders sheet: the DA sheet `/placeholders`, served at `/placeholders.json`. It has two columns, `Key` and `Text`, and the store's keys all start with `store-`. Authors change the wording in DA and preview the sheet; no code change is needed. Other blocks can add their own keys to the same sheet.
+
+Text in `{braces}` is filled in by the store: `{address}`, `{price}`, `{term}`, `{months}`, `{name}`, `{plan}`. Keep the braces and the word inside them when rewording.
+
+The keys the store needs are listed in `TEXT_KEYS` in `blocks/store/store.js`. If the sheet is missing, or any of those keys has no text, the store shows "Store unavailable", hides its address form and logs which keys are missing. That message is the only text written in the code, because it has to show when the sheet does not load.
+
+| Key | Text |
+| --- | --- |
+| `store-check-availability` | Check availability |
+| `store-unavailable-title` | Store unavailable |
+| `store-unavailable-text` | The store is unavailable right now. Please try again later. |
+| `store-confirm-heading` | Please confirm your address |
+| `store-confirm-recommended` | Recommended |
+| `store-confirm-original` | Original |
+| `store-confirm-edit` | Edit my address |
+| `store-confirm-continue` | Continue |
+| `store-coverage-found` | Coverage found |
+| `store-coverage-found-text` | Viasat internet is available at {address}. |
+| `store-not-available` | Not available |
+| `store-not-available-text` | Viasat internet isn’t available at {address} in this demo. |
+| `store-this-address` | this address |
+| `store-need-zip-text` | We couldn’t find that address. Include your ZIP code, for example “450 Ranch Rd, Marfa, TX 79843”. |
+| `store-plans-heading` | Choose your plan |
+| `store-addons-heading` | Add to your plan |
+| `store-no-addon` | No {name} |
+| `store-included-with-plan` | Included with your plan |
+| `store-per-month` | {price}/mo. |
+| `store-promo` | for {term}, then {price} |
+| `store-promo-free` | Free for {term}, then {price} |
+| `store-promo-first-month` | the first month |
+| `store-promo-months` | {months} months |
+| `store-checkout-heading` | Checkout |
+| `store-first-name` | First name |
+| `store-last-name` | Last name |
+| `store-email` | Email |
+| `store-phone` | Phone |
+| `store-service-address` | Service address |
+| `store-change-address` | Change address |
+| `store-install-date` | Preferred installation date |
+| `store-demo-notice` | This is a demo. No order is placed and no information is sent. |
+| `store-place-order` | Place demo order |
+| `store-summary-heading` | Order summary |
+| `store-included` | Included |
+| `store-free` | Free |
+| `store-total-monthly` | Monthly, with promotions |
+| `store-total-later` | Monthly, after promotions end |
+| `store-total-due` | Due at installation |
+| `store-idle-title` | Still thinking it over? |
+| `store-idle-text` | Your plan is saved. Finish your order while it’s still here. |
+| `store-idle-button` | Complete your order |
+| `store-idle-dismiss` | Dismiss |
+| `store-order-placed` | Your demo order is placed |
+| `store-order-reference` | Reference: |
+| `store-order-plan` | {plan} at {address} |
+| `store-start-over` | Start over |
+
 ## 4. What gets replaced when Adobe Commerce is connected
 
 Fill in the `commerce-*` and `headers` values in the site config and set `store-mode` to `commerce`. The store UI keeps working on the same `ProductView` objects. Then `/data/mock/` is deleted. Sending every visitor to the store is a separate step: set `store-entry` to `always`.
@@ -248,6 +305,7 @@ Fill in the `commerce-*` and `headers` values in the site config and set `store-
 | `/data/mock/store-coverage`, read by `checkCoverage()` | Viasat's real availability service | Not part of Commerce. It is an outside service with its own contract. |
 | Matching a typed address against test addresses, and the "Please confirm your address" step | A real address service with suggestions and a standardized (recommended) address | The confirmation step stays; only its recommended address comes from the service. The store's own address field can then be replaced by the site's address lookup. |
 | `sessionStorage` cart in `scripts/store-cart.js` | Cart drop-in (`@dropins/storefront-cart`) on `commerce-core-endpoint` | Needs the drop-ins installed. The idle notice keeps working the same way. |
+| The `store-` keys in `/placeholders` | The drop-ins' own text, overridden through their `langDefinitions` | The plan, add-on and summary text stays in `/placeholders`; cart and checkout text moves to the drop-ins |
 | `placeOrder()` shows a confirmation and sends nothing | Checkout drop-in or Viasat's order system | Payment and order placement need their own ticket and a privacy review |
 | No broadband labels | One FCC Broadband Consumer Label per plan, from Viasat's systems | Required by law wherever a plan is sold, so a real store needs it before launch. See below. |
 
@@ -271,7 +329,7 @@ The demo already uses the labels for what a customer pays: the admin fee and the
 
 ## 5. How to test
 
-The `/store` page must first be authored in DA: one `store` block with a heading, a short paragraph and a link (any URL) whose text is the button label. Then run the site locally with `npx -y @adobe/aem-cli up` and open `http://localhost:3000/store`, or open the branch preview `51-store-spike--viasatinternet--adobedrago.aem.page/store`. Type each address into the store's address field, press "Check availability", then press "Continue" to accept the recommended address.
+The `/store` page must first be authored in DA: one `store` block with a heading, a short paragraph and a link (any URL) whose text is the button label. Then run the site locally with `npx -y @adobe/aem-cli up` and open `http://localhost:3000/store`, or open the branch preview `feature-51-one-page-store-demo--viasatinternet--adobedrago.aem.page/store`. Type each address into the store's address field, press "Check availability", then press "Continue" to accept the recommended address.
 
 Addresses that find plans:
 

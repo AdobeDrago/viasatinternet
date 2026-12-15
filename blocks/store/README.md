@@ -6,13 +6,13 @@ Simulated one-page store (issue #51): address check, plans, add-ons, one-page ch
 
 Model: `standalone`
 
-One block, one cell. Everything in the cell is kept as the store's introduction. A link in the cell becomes the address form: its text is the button label and its href is where the form goes (author it to the store page itself, for example `/store`). Without a link, the form submits to the current page with the label "Check availability".
+One block, one cell. Everything in the cell is kept as the store's introduction. A link in the cell becomes the address form: its text is the button label and its href is where the form goes (author it to the store page itself, for example `/store`). Without a link, the form submits to the current page, labelled with the `store-check-availability` placeholder.
 
 | Store |
 | --- |
 | ## Check availability at your address<br>Enter your address to see the plans available there.<br>[Check availability](/store) |
 
-The plans, add-ons, checkout and confirmation are built from the store data (`scripts/store-data.js`), not authored.
+The plans, add-ons, checkout and confirmation are built from the store data (`scripts/store-data.js`), not authored. Their wording comes from the `store-` keys in the placeholders sheet (`/placeholders`), listed in [docs/store.md](../../docs/store.md#store-text).
 
 ## Supported variations
 
@@ -124,6 +124,17 @@ Feature: Simulated store
     When I enter "200 Ridgecrest Dr, Bethel, AK 99559" and pick Unleashed Max
     Then no EasyCare tier is offered
     And the summary does not list EasyCare as included
+
+  Scenario: Store text comes from the placeholders sheet
+    Given the placeholders sheet's "store-plans-heading" says "Pick a plan"
+    When I check a covered address
+    Then the plans heading reads "Pick a plan"
+
+  Scenario: Store text cannot load
+    Given the placeholders sheet is missing, or a "store-" key has no text
+    When I open the store page
+    Then I see "Store unavailable" and no address form
+    And the missing keys are named in the browser console
 
   Scenario: Store data cannot load
     Given the products or coverage sheet is missing or empty

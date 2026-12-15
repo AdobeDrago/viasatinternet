@@ -16,7 +16,6 @@ export const DEFAULTS = {
   'store-mode': 'mock',
   'store-entry': 'param',
   'store-abandon-delay-seconds': 20,
-  'store-demo-notice': 'This is a demo. No order is placed and no information is sent.',
 };
 
 let config = {};
