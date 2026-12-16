@@ -46,7 +46,12 @@ const TEXT_KEYS = [
   'store-need-street',
   'store-need-street-text',
   'store-plans-heading',
-  'store-label-summary',
+  'store-plan-price-lock',
+  'store-price-lock-note',
+  'store-label-link',
+  'store-labels-heading',
+  'store-labels-intro',
+  'store-labels-note',
   'store-label-per-month',
   'store-label-monthly-price',
   'store-label-intro',
@@ -305,7 +310,7 @@ function richText(value) {
  * @param {object} plan Plan (ProductView)
  * @param {object} [label] The data of the plan's broadband label document
  */
-function buildBroadbandLabel(plan, label) {
+function buildBroadbandLabel(plan, label, id) {
   if (!label?.labelId) return null;
   const row = (term, value, className = '') => (value
     ? el('div', { class: `store-label-row ${className}`.trim() }, el('dt', {}, term), el('dd', {}, value))
@@ -326,13 +331,14 @@ function buildBroadbandLabel(plan, label) {
     ? el('a', { href: `tel:${label.supportPhone.replace(/[^0-9+]/g, '')}` }, label.supportPhone)
     : null].filter(Boolean);
   return el(
-    'details',
-    { class: 'store-label' },
-    el('summary', {}, text('store-label-summary', { plan: plan.name })),
+    'article',
+    {
+      class: 'store-label', id, tabindex: '-1', 'data-sku': plan.sku,
+    },
     el(
       'div',
       { class: 'store-label-body' },
-      el('p', { class: 'store-label-title' }, label.planTitle),
+      el('h3', { class: 'store-label-title' }, label.planTitle),
       label.headline ? el('p', { class: 'store-label-headline' }, label.headline) : null,
       el('p', { class: 'store-label-disclosure' }, label.disclosure),
       section(
@@ -390,7 +396,7 @@ function buildBroadbandLabel(plan, label) {
 
 function buildPlanCard(plan, name) {
   const badge = attribute(plan, 'badge');
-  const details = [attribute(plan, 'data'), attribute(plan, 'contract')].filter(Boolean);
+  const features = splitList(attribute(plan, 'features'));
   const promo = promoText(plan);
   const input = el('input', {
     type: 'radio', id: nextId('plan'), name, value: plan.sku, class: 'store-choice-input',
@@ -398,8 +404,19 @@ function buildPlanCard(plan, name) {
   const card = buildCard('store-plan', input, el('span', { class: 'store-plan-name' }, plan.name), [
     el('span', { class: 'store-plan-price' }, priceText(finalPrice(plan), true)),
     promo ? el('span', { class: 'store-plan-promo' }, promo) : null,
-    details.length ? el('span', { class: 'store-plan-details' }, details.join(' · ')) : null,
+    features.length
+      ? el('span', { class: 'store-plan-features', role: 'list' }, features
+        .map((feature) => el('span', { class: 'store-plan-feature', role: 'listitem' }, feature)))
+      : null,
     plan.shortDescription ? el('span', { class: 'store-plan-description' }, plan.shortDescription) : null,
+    attribute(plan, 'price_lock') === 'yes'
+      ? el(
+        'span',
+        { class: 'store-plan-note' },
+        el('span', { class: 'store-icon store-icon-lock', 'aria-hidden': 'true' }),
+        text('store-plan-price-lock'),
+      )
+      : null,
   ]);
   if (badge) card.querySelector('.store-plan-name').before(el('span', { class: 'store-plan-badge' }, badge));
   return card;
@@ -546,6 +563,8 @@ export default async function decorate(block) {
     el('legend', { id: plansHeading }, el('h2', {}, text('store-plans-heading'))),
     planList,
   );
+  const priceLockNote = el('p', { class: 'store-plans-note', hidden: true }, text('store-price-lock-note'));
+  plansFieldset.append(priceLockNote);
   const addonsFieldset = el(
     'fieldset',
     { class: 'store-step store-addons', hidden: true },
@@ -605,6 +624,18 @@ export default async function decorate(block) {
   );
   const layout = el('div', { class: 'store-layout' }, orderForm, summary);
 
+  // broadband labels of the offered plans, side by side under the store (as on buy.viasat.com)
+  const labelsHeading = nextId('heading');
+  const labelList = el('div', { class: 'store-label-list' });
+  const labelsSection = el(
+    'section',
+    { class: 'store-labels', 'aria-labelledby': labelsHeading, hidden: true },
+    el('h2', { id: labelsHeading }, text('store-labels-heading')),
+    el('p', {}, text('store-labels-intro')),
+    labelList,
+    el('p', { class: 'store-labels-note' }, text('store-labels-note')),
+  );
+
   const confirmation = el('section', { class: 'store-confirmation', tabindex: '-1', hidden: true });
 
   const idleTitle = nextId('heading');
@@ -620,7 +651,7 @@ export default async function decorate(block) {
     idleCta,
     idleClose,
   );
-  block.append(layout, confirmation, idle);
+  block.append(layout, labelsSection, confirmation, idle);
 
   // state
   let cart = getCart();
@@ -788,6 +819,7 @@ export default async function decorate(block) {
     coverage.replaceChildren();
     orderForm.hidden = true;
     summary.hidden = true;
+    labelsSection.hidden = true;
     if (!result) return;
     const { status, address } = result;
     if (status === 'available') {
@@ -799,12 +831,21 @@ export default async function decorate(block) {
       const offered = plans.filter((plan) => (result.plans.length
         ? result.plans.includes(plan.sku)
         : attribute(plan, 'address_only') !== 'yes'));
-      planList.replaceChildren(...offered.map((plan) => el(
-        'div',
-        { class: 'store-plan-item' },
-        buildPlanCard(plan, planName),
-        buildBroadbandLabel(plan, labels.get(plan.sku)),
-      )));
+      const planLabels = offered
+        .map((plan) => buildBroadbandLabel(plan, labels.get(plan.sku), nextId('label')))
+        .filter(Boolean);
+      planList.replaceChildren(...offered.map((plan) => {
+        const label = planLabels.find((node) => node.dataset.sku === plan.sku);
+        return el(
+          'div',
+          { class: 'store-plan-item' },
+          buildPlanCard(plan, planName),
+          label ? el('a', { class: 'store-label-link', href: `#${label.id}` }, text('store-label-link')) : null,
+        );
+      }));
+      labelList.replaceChildren(...planLabels);
+      labelsSection.hidden = !planLabels.length;
+      priceLockNote.hidden = !offered.some((plan) => attribute(plan, 'price_lock') === 'yes');
       serviceAddress.textContent = formatAddress(address);
       orderForm.hidden = false;
       const wanted = offered.find((plan) => plan.sku === cart.wanted);
@@ -968,6 +1009,7 @@ export default async function decorate(block) {
     cart = { lookup: null, plan: '', addons: [] };
     orderForm.reset();
     layout.hidden = true;
+    labelsSection.hidden = true;
     coverage.hidden = true;
     addressForm.hidden = true;
     confirmation.replaceChildren(

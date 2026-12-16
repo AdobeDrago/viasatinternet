@@ -219,10 +219,18 @@ Feature: Simulated store
   Scenario: A plan's broadband label matches Viasat's
     Given the broadband label document "/products/essentials" has the Essentials label from buy.viasat.com
     When I check "100 Main St, Ashford, AL 36312" and press "Continue"
-    Then under the Essentials card "Broadband facts for Essentials" opens the label
+    Then the Essentials card has a "View Broadband facts" link
+    And the link moves to the Essentials label in the "Broadband label" section under the store
     And the Monthly Service Fee "$39.99/month" and "Monthly Service Fee will be $69.99 after 12 months." come from the catalog
     And every other line reads as on Viasat's Essentials label, in the same order
     And its links open in a new tab
+
+  Scenario: Plan cards show features and the price lock
+    Given the products sheet lists features and "price_lock: yes" for Essentials
+    When the Essentials card shows
+    Then its features show as a check list
+    And "Plus, 2-year price lock guarantee***" shows with a lock icon
+    And the price lock note shows under the plans
 
   Scenario: A plan without a label document still sells
     Given a plan has no broadband label document, or it does not load

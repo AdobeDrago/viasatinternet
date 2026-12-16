@@ -49,13 +49,13 @@ const ATTRIBUTES = [
   ['type', 'product_type', 'Type'],
   ['billing', 'billing', 'Billing'],
   ['promo_months', 'promo_months', 'Promotion months'],
-  ['data', 'data', 'Data'],
-  ['contract', 'contract', 'Contract'],
   ['badge', 'badge', 'Badge'],
   ['includes', 'includes', 'Includes'],
   ['required', 'required', 'Required'],
   ['excluded_regions', 'excluded_regions', 'Not sold in'],
   ['address_only', 'address_only', 'Only where an address lists it'],
+  ['features', 'features', 'Features'],
+  ['price_lock', 'price_lock', 'Price lock guarantee'],
 ];
 
 /**
