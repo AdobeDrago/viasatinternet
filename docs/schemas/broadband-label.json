@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Broadband label",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "title": "Metadata",
+      "$ref": "https://headless.adobe.net/schemas/shared/metadata/versions/1.0.0"
+    },
+    "data": {
+      "type": "object",
+      "title": "Broadband label",
+      "description": "One plan's FCC broadband facts label, copied as printed under \"View Broadband facts\" on buy.viasat.com. Name the document after the plan's URL key, for example unleashed-max. The store adds the Monthly Service Fee and the price after the promotion from the catalog.",
+      "required": [
+        "sku",
+        "name",
+        "labelId",
+        "planTitle"
+      ],
+      "properties": {
+        "sku": {
+          "type": "string",
+          "title": "Plan SKU",
+          "description": "The plan's SKU in the catalog, for example VS-PLAN-UNLEASHED-MAX.",
+          "pattern": "^[A-Z0-9][A-Z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "title": "Plan name",
+          "description": "For finding this document; the store shows the catalog's name.",
+          "maxLength": 60
+        },
+        "labelId": {
+          "type": "string",
+          "title": "Unique plan identifier",
+          "description": "The ID at the bottom of the label, for example F0004963088DHJCAT8YWOESYEM.",
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "planTitle": {
+          "type": "string",
+          "title": "Label title",
+          "description": "For example Viasat Essentials.",
+          "maxLength": 60
+        },
+        "headline": {
+          "type": "string",
+          "title": "Headline",
+          "description": "Optional, for example Download speeds up to 25-50 Mbps.",
+          "maxLength": 80
+        },
+        "disclosure": {
+          "type": "string",
+          "title": "Disclosure type",
+          "enum": [
+            "Fixed Broadband Consumer Disclosure",
+            "Mobile Broadband Consumer Disclosure"
+          ],
+          "default": "Fixed Broadband Consumer Disclosure"
+        },
+        "contractTerm": {
+          "type": "string",
+          "title": "Contract term",
+          "description": "For example 24 months or Month-to-month.",
+          "maxLength": 40
+        },
+        "contractTerms": {
+          "$ref": "#/$defs/Link",
+          "title": "Contract terms and conditions link"
+        },
+        "monthlyFees": {
+          "type": "array",
+          "title": "Monthly fees",
+          "description": "In the label's order, for example Government Taxes, Administrative Cost Recovery Fee, Monthly Lease Fee (if applicable).",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/Fee"
+          }
+        },
+        "oneTimeFees": {
+          "type": "array",
+          "title": "One-time fees",
+          "description": "In the label's order, for example Lifetime Lease Fee (if applicable), Early Termination Fee, Installation Fee.",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/Fee"
+          }
+        },
+        "speeds": {
+          "$ref": "#/$defs/Speed"
+        },
+        "dataIncluded": {
+          "type": "string",
+          "title": "Data included with monthly price",
+          "description": "For example 150 GB or Unlimited.",
+          "maxLength": 30
+        },
+        "dataPolicy": {
+          "type": "string",
+          "title": "Data policy",
+          "description": "The text under Data included, with its link.",
+          "maxLength": 1200,
+          "x-semantic-type": "rich-text"
+        },
+        "additionalDataCharges": {
+          "type": "string",
+          "title": "Charges for additional data usage",
+          "description": "For example None.",
+          "maxLength": 60
+        },
+        "networkManagement": {
+          "$ref": "#/$defs/Link",
+          "title": "Network management policy link"
+        },
+        "privacy": {
+          "$ref": "#/$defs/Link",
+          "title": "Privacy policy link"
+        },
+        "support": {
+          "$ref": "#/$defs/Link",
+          "title": "Customer support link"
+        },
+        "supportPhone": {
+          "type": "string",
+          "title": "Customer support phone",
+          "description": "For example 855-996-0731.",
+          "maxLength": 20
+        }
+      }
+    }
+  },
+  "required": [
+    "metadata",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Link": {
+      "type": "object",
+      "title": "Link",
+      "properties": {
+        "text": {
+          "type": "string",
+          "title": "Link text",
+          "description": "As printed on the label, for example viasat.com/legal.",
+          "maxLength": 80
+        },
+        "url": {
+          "type": "string",
+          "title": "URL",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "Fee": {
+      "type": "object",
+      "title": "Fee",
+      "required": [
+        "item",
+        "amount"
+      ],
+      "properties": {
+        "item": {
+          "type": "string",
+          "title": "Fee",
+          "description": "As on the label, for example Monthly Lease Fee (if applicable).",
+          "maxLength": 80
+        },
+        "amount": {
+          "type": "string",
+          "title": "Amount",
+          "description": "As on the label, for example $15/Monthly, $0 - $500 or Varies by Location.",
+          "maxLength": 80
+        }
+      }
+    },
+    "Speed": {
+      "type": "object",
+      "title": "Speeds provided with plan",
+      "properties": {
+        "download": {
+          "type": "string",
+          "title": "Typical download speed",
+          "description": "For example 87 Mbps.",
+          "maxLength": 30
+        },
+        "upload": {
+          "type": "string",
+          "title": "Typical upload speed",
+          "maxLength": 30
+        },
+        "latency": {
+          "type": "string",
+          "title": "Typical latency",
+          "description": "For example 700 ms.",
+          "maxLength": 30
+        }
+      }
+    }
+  }
+}

@@ -15,6 +15,8 @@
  *   addressLine2 = unit field (when present and filled),
  *   countryCode=US is added for buy.viasat.com unless the destination already has one.
  * Cross-host destinations open in a new tab unless a target is set explicitly.
+ * Simulated store (docs/store.md): the site config's store-entry can send buy.viasat.com
+ * lookups to /store instead (resolveDestination).
  */
 
 import { loadCSS } from './aem.js';
@@ -27,6 +29,26 @@ const MIN_QUERY_LENGTH = 3;
 const SUGGEST_DELAY = 150;
 
 let formCount = 0;
+
+// simulated store (docs/store.md)
+let storeEntryPromise;
+
+/**
+ * Sends lookups for Viasat's external buy flow to the simulated store when the site config's
+ * store-entry allows it (scripts/store-entry.js, loaded on demand). Any other destination is
+ * left alone.
+ * @param {string} destination Authored destination
+ * @returns {Promise<string>}
+ */
+export async function resolveDestination(destination) {
+  storeEntryPromise = storeEntryPromise || import('./store-entry.js');
+  try {
+    const { storeDestination } = await storeEntryPromise;
+    return await storeDestination(destination);
+  } catch {
+    return destination;
+  }
+}
 
 /**
  * Builds the lookup URL from the destination and the entered address.
@@ -300,13 +322,34 @@ export function buildAddressForm(link, options = {}) {
   loadCSS(`${window.hlx.codeBasePath}/styles/address-lookup.css`);
   formCount += 1;
   const idPrefix = `address-lookup-${formCount}`;
-  const destination = link.href;
+  let destination = link.href;
   const target = options.target || link.getAttribute('target') || '';
 
   const form = document.createElement('form');
   form.className = 'address-lookup-form';
   form.noValidate = true;
   form.dataset.destination = destination;
+
+  // Simulated store: store-entry may send buy.viasat.com lookups to /store. Resolved on first
+  // focus, so the submit handler below reads the final destination; a submit that comes first
+  // waits for it and is sent again.
+  let routed = null;
+  let settled = false;
+  const route = () => {
+    routed = routed || resolveDestination(link.href).then((resolved) => {
+      destination = resolved;
+      form.dataset.destination = resolved;
+      settled = true;
+    });
+    return routed;
+  };
+  form.addEventListener('focusin', route, { once: true });
+  form.addEventListener('submit', (e) => {
+    if (settled) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    route().then(() => form.requestSubmit(e.submitter));
+  });
   if (target) form.dataset.target = target;
 
   const fields = document.createElement('div');

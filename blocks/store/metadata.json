@@ -1,0 +1,21 @@
+{
+  "variantName": "store",
+  "baseBlock": "store",
+  "canonicalModel": "standalone",
+  "visualCharacteristics": {
+    "purpose": "Simulated one-page store: address check, plans, add-ons, checkout, demo confirmation and abandoned-cart notice (issue #51)",
+    "observed": []
+  },
+  "contentPattern": {
+    "structure": "one cell: optional heading and text, and a link whose text is the address button label and whose href is the store page",
+    "pages": [
+      "store"
+    ],
+    "sectionStyles": []
+  },
+  "options": [],
+  "memberVariantIds": [],
+  "usage": "Store page (/store). Plans, add-ons and coverage come from scripts/store-data.js (mock sheets in /data/mock/, Catalog Service ProductView shape); config from scripts/store-config.js. See docs/store.md.",
+  "reuseGuidance": "Use once per page. Author the link to the store page itself so the address check stays on the store.",
+  "sourceUrls": []
+}
