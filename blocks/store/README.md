@@ -51,10 +51,12 @@ Feature: Simulated store
     And reloading the page shows the plans again without asking
 
   Scenario: Continue with the original address
-    Given the confirmation for "450 Rnach Rd, Marfa, 99559"
+    Given the confirmation for "100 Main St, Ashford, AL 36312"
     When I select "Original" and press "Continue"
-    Then I see "Not available" for 450 Rnach Rd, Marfa, 99559
-    And no plans are shown
+    Then I see "Coverage found" for 100 Main St, Ashford, AL 36312, as typed
+    And I see the Essentials, Unleashed and Unleashed Max plans
+    And reloading the page shows the same address and plans without asking
+    Because keeping the typed wording does not change where the address is
 
   Scenario: Edit the address
     Given the confirmation for "450 Rnach Rd, Marfa, 99559"
@@ -66,6 +68,13 @@ Feature: Simulated store
     When I enter "450 Ranch Rd, Marfa, TX 79843-2927" and press "Check availability"
     Then I see "Please confirm your address" with only 450 Ranch Rd, Marfa, TX 79843-2927
     And there is no choice between "Recommended" and "Original"
+
+  Scenario: Checking an empty address clears the result
+    Given coverage was found for "100 Main St, Ashford, AL 36312"
+    When I clear the address field and press "Check availability"
+    Then I see "Enter your address" under the field
+    And the coverage result, plans and checkout are gone
+    And reloading the page does not bring them back
 
   Scenario: ZIP first fills in the city and state
     When I enter "79843" and press "Check availability"

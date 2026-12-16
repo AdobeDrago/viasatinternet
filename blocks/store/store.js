@@ -185,6 +185,8 @@ function promoText(product) {
 
 function formatAddress(address) {
   if (!address) return '';
+  // the address as the visitor typed it, when they kept it instead of the recommended one
+  if (address.original) return address.original;
   const street = [address.street, address.unit].filter(Boolean).join(', ');
   return `${street}, ${address.city}, ${address.region} ${address.postalCode}`;
 }
@@ -932,9 +934,11 @@ export default async function decorate(block) {
     next.addEventListener('click', () => {
       const choice = same ? 'recommended' : options.querySelector('input:checked')?.value;
       if (choice === 'original') {
-        result = {
-          status: 'unavailable', address: null, plans: [], typed,
-        };
+        // keeping the typed wording does not change the location, so its plans stay
+        result = { ...found, address: { ...found.address, original: typed } };
+        cart.original = typed;
+        cart.confirmed = true;
+        saveCart(cart);
       } else {
         // the accepted address replaces what was typed, in the field and in the saved lookup
         const {
@@ -944,6 +948,7 @@ export default async function decorate(block) {
         addressInput.value = line1;
         result = found;
         cart.lookup = { ...lookup, addressLine1: line1 };
+        cart.original = '';
         cart.confirmed = true;
         saveCart(cart);
       }
@@ -980,6 +985,9 @@ export default async function decorate(block) {
     if (result.address && !cart.confirmed) {
       confirmAddress(lookup);
       return;
+    }
+    if (result.address && cart.original) {
+      result = { ...result, address: { ...result.address, original: cart.original } };
     }
     renderCoverage();
   };
@@ -1039,6 +1047,19 @@ export default async function decorate(block) {
   });
 
   idleClose.addEventListener('click', hideIdle);
+
+  // checking an empty address: the shared form asks for one; the old result and cart go
+  addressForm.addEventListener('submit', () => {
+    if (addressInput.value.trim()) return;
+    result = null;
+    confirmPanel.hidden = true;
+    confirmPanel.replaceChildren();
+    renderCoverage();
+    cart = {
+      lookup: null, plan: '', addons: [], wanted: cart.wanted,
+    };
+    saveCart(cart);
+  });
 
   // start: an address in the URL wins, else the address saved for this tab
   const fromUrl = takeAddressFromUrl();
