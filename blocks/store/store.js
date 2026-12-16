@@ -419,6 +419,12 @@ function buildPlanCard(plan, name) {
       : null,
   ]);
   if (badge) card.querySelector('.store-plan-name').before(el('span', { class: 'store-plan-badge' }, badge));
+  // highlight tab on the card's top edge, such as "Priority Network" on buy.viasat.com
+  const highlight = attribute(plan, 'highlight');
+  if (highlight) {
+    card.classList.add('store-plan-highlighted');
+    card.prepend(el('span', { class: 'store-plan-highlight' }, highlight));
+  }
   return card;
 }
 

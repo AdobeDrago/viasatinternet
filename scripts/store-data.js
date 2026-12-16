@@ -56,6 +56,7 @@ const ATTRIBUTES = [
   ['address_only', 'address_only', 'Only where an address lists it'],
   ['features', 'features', 'Features'],
   ['price_lock', 'price_lock', 'Price lock guarantee'],
+  ['highlight', 'highlight', 'Highlight'],
 ];
 
 /**

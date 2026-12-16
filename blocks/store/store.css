@@ -252,6 +252,26 @@
   font-weight: 700;
 }
 
+/* room for a highlight tab above the first row of cards */
+.store .store-plan-list:has(.store-plan-highlighted) {
+  padding-top: 0.875rem;
+}
+
+/* highlight tab ("Priority Network") on the card's top edge */
+.store .store-plan-highlight {
+  position: absolute;
+  top: 0;
+  left: 1.5rem;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  padding: 0.25rem 0.875rem;
+  background-color: var(--viasat-teal);
+  color: var(--viasat-white);
+  font-size: var(--body-font-size-s);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 /* a plan card with its "View Broadband facts" link under it */
 .store .store-plan-item {
   display: flex;

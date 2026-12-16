@@ -232,6 +232,11 @@ Feature: Simulated store
     And "Plus, 2-year price lock guarantee***" shows with a lock icon
     And the price lock note shows under the plans
 
+  Scenario: A highlight tab on a plan card
+    Given the products sheet has the highlight "Priority Network" for Unleashed Max
+    When the Unleashed Max card shows
+    Then a "Priority Network" tab sits on the card's top edge
+
   Scenario: A plan without a label document still sells
     Given a plan has no broadband label document, or it does not load
     Then its card shows without a label

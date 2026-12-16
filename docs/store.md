@@ -90,7 +90,7 @@ Each part of the store has one home. Mock data is replaced; everything authored 
 
 | Lives in | What | Replaced by | Edited by |
 | --- | --- | --- | --- |
-| Mock sheet `/data/mock/store-products` (section 4) | Plans, add-ons and fees: names, prices, promotions, badge, card features, price lock, what is included, what every order adds, where each is sold | Adobe Commerce: the catalog and its product attributes | Merchandising, in Commerce once connected |
+| Mock sheet `/data/mock/store-products` (section 4) | Plans, add-ons and fees: names, prices, promotions, badge, highlight tab, card features, price lock, what is included, what every order adds, where each is sold | Adobe Commerce: the catalog and its product attributes | Merchandising, in Commerce once connected |
 | Mock sheet `/data/mock/store-coverage` (section 4) | Test addresses and the plans each one gets | Viasat's availability service and an address-validation service, not Commerce | Nobody: test data |
 | DA `/placeholders` (section 5) | Every word of store text, `store-` keys | Stays | DA authors |
 | DA `/store` page | The introduction and the page metadata (`Offers`, `Lookup`) | Stays | DA authors |
@@ -153,27 +153,28 @@ The sheet is flat so authors can edit it. `getProducts()` turns each row into a 
 | excluded_regions | States where it is not sold, comma-separated | `attributes` (`excluded_regions`) |
 | address_only | `yes` = a plan offered only at addresses whose coverage `plans` cell lists it | `attributes` (`address_only`) |
 | features | Plan card bullets, comma-separated, as on the Plans page (data, contract and the like) | `attributes` (`features`) |
+| highlight | A tab on the card's top edge, such as "Priority Network" on Unleashed Max as on buy.viasat.com; empty = none | `attributes` (`highlight`) |
 | price_lock | `yes` = the card shows "Plus, 2-year price lock guarantee***" with its note under the plans. Set for the three plans the Plans page shows it on; buy.viasat.com does not show it | `attributes` (`price_lock`) |
 
 Data:
 
-| sku | url_key | type | name | short_description | parent_sku | billing | price_regular | price_promo | promo_months | badge | includes | required | excluded_regions | address_only | features | price_lock |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| VS-PLAN-ESSENTIALS | essentials | plan | Essentials | Reliable internet for lighter data users. | | monthly | 69.99 | 39.99 | 12 | Most affordable | | | | | 150 GB High-Speed Data, Unlimited Standard Data, 24-month contract | yes |
-| VS-PLAN-UNLEASHED | unleashed | plan | Unleashed | Faster internet for households who stream. | | monthly | 99.99 | 69.99 | 12 | Best value | | | | | Unlimited High-Speed Data, No data caps or contracts, No contract | yes |
-| VS-PLAN-UNLEASHED-MAX | unleashed-max | plan | Unleashed Max | Max internet for super users & fully connected homes. | | monthly | 179.99 | 109.99 | 12 | Maximum performance | VS-EASYCARE | | | | Priority network, Unlimited High-Speed Data, No contract, EasyCare included | yes |
-| VS-PLAN-BRONZE-12 | unlimited-bronze-12 | plan | Unlimited Bronze 12 | Download speeds up to 12 Mbps. | | monthly | 99.99 | 69.99 | 3 | | | | | yes | 35 GB High-Speed Data, Unlimited Standard Data, 24-month contract | |
-| VS-PLAN-SILVER-12 | unlimited-silver-12 | plan | Unlimited Silver 12 | Download speeds up to 12 Mbps. | | monthly | 149.99 | 99.99 | 3 | | | | | yes | 45 GB High-Speed Data, Unlimited Standard Data, 24-month contract | |
-| VS-PLAN-GOLD-12 | unlimited-gold-12 | plan | Unlimited Gold 12 | Download speeds up to 12 Mbps. | | monthly | 199.99 | 149.99 | 3 | | | | | yes | 65 GB High-Speed Data, Unlimited Standard Data, 24-month contract | |
-| VS-FEE-EQUIPMENT | equipment-lease | fee | Equipment lease | | | monthly | 15.00 | | | | | yes | | | | |
-| VS-FEE-INSTALL | professional-installation | fee | Professional installation | | | one_time | 0.00 | | | | | yes | | | | |
-| VS-FEE-ADMIN | administrative-cost-recovery-fee | fee | Administrative Cost Recovery Fee | | | monthly | 3.49 | | | | | yes | | | | |
-| VS-CYBERPROTECT | cyberprotect | addon | Viasat CyberProtect | Cybersecurity powered by Bitdefender. | | monthly | 6.99 | 0.00 | 1 | | | | | | | |
-| VS-VOICE | voice | addon | Viasat Voice | Home phone service that works with your Viasat internet. | | monthly | 35.00 | 25.00 | 3 | | | | | | | |
-| VS-EASYCARE-GROUP | easycare | addon | EasyCare | Enhanced support options. | | monthly | | | | | | | | | | |
-| VS-EASYCARE | easycare-basic | addon | EasyCare | Basic support for your service and equipment. | VS-EASYCARE-GROUP | monthly | 9.99 | 0.00 | 3 | | | | AK, HI | | | |
-| VS-EASYCARE-PLUS | easycare-plus | addon | EasyCare+ | Adds a dedicated team of tech experts. | VS-EASYCARE-GROUP | monthly | 14.99 | 0.00 | 3 | | | | AK, HI | | | |
-| VS-EASYCARE-PREMIUM | easycare-premium | addon | EasyCare Premium | Adds coverage for your eligible devices. | VS-EASYCARE-GROUP | monthly | 24.99 | 9.99 | 3 | | | | AK, HI, CA, FL | | | |
+| sku | url_key | type | name | short_description | parent_sku | billing | price_regular | price_promo | promo_months | badge | includes | required | excluded_regions | address_only | features | price_lock | highlight |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| VS-PLAN-ESSENTIALS | essentials | plan | Essentials | Reliable internet for lighter data users. | | monthly | 69.99 | 39.99 | 12 | Most affordable | | | | | 150 GB High-Speed Data, Unlimited Standard Data, 24-month contract | yes | |
+| VS-PLAN-UNLEASHED | unleashed | plan | Unleashed | Faster internet for households who stream. | | monthly | 99.99 | 69.99 | 12 | Best value | | | | | Unlimited High-Speed Data, No data caps or contracts, No contract | yes | |
+| VS-PLAN-UNLEASHED-MAX | unleashed-max | plan | Unleashed Max | Max internet for super users & fully connected homes. | | monthly | 179.99 | 109.99 | 12 | Maximum performance | VS-EASYCARE | | | | Priority network, Unlimited High-Speed Data, No contract, EasyCare included | yes | Priority Network |
+| VS-PLAN-BRONZE-12 | unlimited-bronze-12 | plan | Unlimited Bronze 12 | Download speeds up to 12 Mbps. | | monthly | 99.99 | 69.99 | 3 | | | | | yes | 35 GB High-Speed Data, Unlimited Standard Data, 24-month contract | | |
+| VS-PLAN-SILVER-12 | unlimited-silver-12 | plan | Unlimited Silver 12 | Download speeds up to 12 Mbps. | | monthly | 149.99 | 99.99 | 3 | | | | | yes | 45 GB High-Speed Data, Unlimited Standard Data, 24-month contract | | |
+| VS-PLAN-GOLD-12 | unlimited-gold-12 | plan | Unlimited Gold 12 | Download speeds up to 12 Mbps. | | monthly | 199.99 | 149.99 | 3 | | | | | yes | 65 GB High-Speed Data, Unlimited Standard Data, 24-month contract | | |
+| VS-FEE-EQUIPMENT | equipment-lease | fee | Equipment lease | | | monthly | 15.00 | | | | | yes | | | | | |
+| VS-FEE-INSTALL | professional-installation | fee | Professional installation | | | one_time | 0.00 | | | | | yes | | | | | |
+| VS-FEE-ADMIN | administrative-cost-recovery-fee | fee | Administrative Cost Recovery Fee | | | monthly | 3.49 | | | | | yes | | | | | |
+| VS-CYBERPROTECT | cyberprotect | addon | Viasat CyberProtect | Cybersecurity powered by Bitdefender. | | monthly | 6.99 | 0.00 | 1 | | | | | | | | |
+| VS-VOICE | voice | addon | Viasat Voice | Home phone service that works with your Viasat internet. | | monthly | 35.00 | 25.00 | 3 | | | | | | | | |
+| VS-EASYCARE-GROUP | easycare | addon | EasyCare | Enhanced support options. | | monthly | | | | | | | | | | | |
+| VS-EASYCARE | easycare-basic | addon | EasyCare | Basic support for your service and equipment. | VS-EASYCARE-GROUP | monthly | 9.99 | 0.00 | 3 | | | | AK, HI | | | | |
+| VS-EASYCARE-PLUS | easycare-plus | addon | EasyCare+ | Adds a dedicated team of tech experts. | VS-EASYCARE-GROUP | monthly | 14.99 | 0.00 | 3 | | | | AK, HI | | | | |
+| VS-EASYCARE-PREMIUM | easycare-premium | addon | EasyCare Premium | Adds coverage for your eligible devices. | VS-EASYCARE-GROUP | monthly | 24.99 | 9.99 | 3 | | | | AK, HI, CA, FL | | | | |
 
 There is no activation fee row. The marketing pages say a one-time activation fee "may be charged at the time of sale" without an amount, and the broadband labels on buy.viasat.com, which list every fee, don't include one. If Viasat confirms an amount, add it as a `fee` row with `required` set to `yes`. A row without a number in `price_regular` is skipped. Voice is $35/mo. with $10/mo. off for the first 3 months, from the Voice page (`/satellite-internet/add-ons/voip/`).
 
@@ -370,7 +371,7 @@ Fill in the `commerce-*` and `headers` values in the site config and set `store-
 | `scripts/store-config.js` reading `/config.json` | `getConfigValue` and `getHeaders` from `@dropins/tools/lib/aem/configs.js` | Same names and arguments, so only the import changes |
 | `getProducts()` mapping `/data/mock/store-products` rows to `ProductView` | Catalog Service query `products(skus: …)` on `commerce-endpoint` with the `headers.cs` headers | Same SKUs created in Commerce, same return shape |
 | `price_regular` and `price_promo` | Commerce regular and final (special) price | |
-| `promo_months`, `features`, `price_lock`, `badge`, `billing` | Commerce product attributes with the same names | Commerce has no built-in "first 12 months" term, so `promo_months` stays an attribute or becomes a cart price rule |
+| `promo_months`, `features`, `price_lock`, `highlight`, `badge`, `billing` | Commerce product attributes with the same names | Commerce has no built-in "first 12 months" term, so `promo_months` stays an attribute or becomes a cart price rule |
 | `parent_sku` (EasyCare tiers) | A Commerce product with options (configurable or bundle) | Decide with the Commerce reviewer |
 | `includes` and `required` | Bundle items or cart price rules | Decide with the Commerce reviewer |
 | `excluded_regions` | Product attribute, or a rule on the service address's state | |
