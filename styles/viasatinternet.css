@@ -135,10 +135,15 @@ body.viasatinternet {
 }
 
 /*
- * an h3 introducing a large icon panel is the source's heading-lg ("Here's what you can do
- * with satellite internet!"): 24/32 at every width, where h3 grows to 28/36 from 900px
+ * h3 subheadings that are the source's heading-lg: 24/32 at every width, where h3 grows to
+ * 28/36 from 900px. Both are on Satellite Internet:
+ * - the h3 introducing a large icon panel ("Here's what you can do with satellite internet!")
+ * - the h3 right after a Cards Media block ("Plans start at just $39.99/month…")
  */
-:where(body.viasatinternet) main .default-content-wrapper:has(+ div > .cards-icon.large) > h3:last-child {
+:where(body.viasatinternet) main :is(
+  .default-content-wrapper:has(+ div > .cards-icon.large) > h3:last-child,
+  .cards-media-wrapper + .default-content-wrapper > h3:first-child
+) {
   font-size: 24px;
   line-height: 32px;
 }
