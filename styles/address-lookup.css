@@ -55,6 +55,68 @@
   display: none;
 }
 
+/* address suggestions: listbox under the address field (scripts/address-lookup.js) */
+.address-lookup-form .address-lookup-suggestions {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  max-height: 20rem;
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  border: 1px solid var(--viasat-gray-200);
+  border-radius: 0.5rem;
+  background-color: var(--viasat-white);
+  box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--viasat-ink) 16%, transparent);
+  color: var(--viasat-ink);
+  list-style: none;
+  text-align: start;
+}
+
+.address-lookup-form .address-lookup-suggestions[hidden] {
+  display: none;
+}
+
+/* not enough room below the field: the list opens upwards */
+.address-lookup-form .address-lookup-suggestions.address-lookup-suggestions-above {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+}
+
+.address-lookup-form .address-lookup-suggestions li {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  text-shadow: none; /* the hero gives its li a text shadow (styles/viasatinternet.css) */
+}
+
+.address-lookup-form .address-lookup-option {
+  cursor: pointer;
+}
+
+.address-lookup-form .address-lookup-option[aria-selected='true'] {
+  background-color: var(--viasat-gray-100);
+}
+
+.address-lookup-form .address-lookup-no-results {
+  color: var(--viasat-text-secondary);
+}
+
+/* screen reader announcements only */
+.address-lookup-form .address-lookup-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (width >= 600px) {
   .address-lookup-form {
     flex-flow: row wrap;
