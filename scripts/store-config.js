@@ -16,6 +16,8 @@ export const DEFAULTS = {
   'store-mode': 'mock',
   'store-entry': 'param',
   'store-abandon-delay-seconds': 45,
+  // broadband label documents (structured content); use .../live/... once they are published
+  'store-labels-url': 'https://da-sc.adobeaem.workers.dev/preview/adobedrago/viasatinternet/products',
 };
 
 let config = {};

@@ -3,7 +3,7 @@ import { replaceLinkWithAddressForm } from '../../scripts/address-lookup.js';
 import { fetchPlaceholders } from '../../scripts/placeholders.js';
 import { getConfigValue, loadStoreConfig } from '../../scripts/store-config.js';
 import {
-  attribute, checkCoverage, getProducts, placeOrder, splitList,
+  attribute, checkCoverage, getBroadbandLabels, getProducts, placeOrder, splitList,
 } from '../../scripts/store-data.js';
 import {
   clearCart, getCart, saveCart, startIdleTimer,
@@ -46,6 +46,29 @@ const TEXT_KEYS = [
   'store-need-street',
   'store-need-street-text',
   'store-plans-heading',
+  'store-label-summary',
+  'store-label-per-month',
+  'store-label-monthly-price',
+  'store-label-intro',
+  'store-label-after',
+  'store-label-contract',
+  'store-label-terms',
+  'store-label-charges',
+  'store-label-monthly-fees',
+  'store-label-one-time-fees',
+  'store-label-speeds',
+  'store-label-download',
+  'store-label-upload',
+  'store-label-latency',
+  'store-label-speeds-note',
+  'store-label-data',
+  'store-label-data-charges',
+  'store-label-network',
+  'store-label-privacy',
+  'store-label-support',
+  'store-label-fcc',
+  'store-label-fcc-link',
+  'store-label-fcc-url',
   'store-addons-heading',
   'store-no-addon',
   'store-included-with-plan',
@@ -240,6 +263,131 @@ function buildCard(className, input, nameNode, parts) {
   return el('label', { class: className, for: input.id }, input, nameNode, described);
 }
 
+/** A link that opens in a new tab, or null without a URL. */
+function newTabLink(href, label) {
+  if (!href) return null;
+  return el('a', { href, target: '_blank', rel: 'noopener' }, label || href);
+}
+
+const RICH_TEXT_TAGS = ['P', 'BR', 'STRONG', 'EM', 'U', 'S', 'SUB', 'SUP', 'UL', 'OL', 'LI', 'A'];
+const RICH_TEXT_DROP = ['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'IFRAME', 'OBJECT', 'SVG', 'MATH'];
+
+/**
+ * Rich text from a broadband label document as nodes: only the structured content rich-text
+ * tags are kept, links only with an https, mailto or tel address; other tags are unwrapped, and
+ * scripts, styles and embeds are dropped with their content. Plain text stays text.
+ * @param {string} value Stored rich text (HTML) or plain text
+ * @returns {Node[]}
+ */
+function richText(value) {
+  const template = document.createElement('template');
+  template.innerHTML = String(value || '');
+  const clean = (node) => [...node.childNodes].flatMap((child) => {
+    if (child.nodeType === Node.TEXT_NODE) return [document.createTextNode(child.textContent)];
+    if (child.nodeType !== Node.ELEMENT_NODE) return [];
+    if (RICH_TEXT_DROP.includes(child.tagName.toUpperCase())) return [];
+    if (!RICH_TEXT_TAGS.includes(child.tagName)) return clean(child);
+    const href = child.getAttribute('href') || '';
+    if (child.tagName === 'A' && !/^(https:|mailto:|tel:)/i.test(href)) return clean(child);
+    const copy = child.tagName === 'A'
+      ? el('a', { href, target: '_blank', rel: 'noopener' })
+      : document.createElement(child.tagName);
+    copy.append(...clean(child));
+    return [copy];
+  });
+  return clean(template.content);
+}
+
+/**
+ * The plan's broadband facts label, laid out like Viasat's: the plan's label document,
+ * with the Monthly Service Fee and the price after the promotion from the catalog. Null when the
+ * plan has no label in its document.
+ * @param {object} plan Plan (ProductView)
+ * @param {object} [label] The data of the plan's broadband label document
+ */
+function buildBroadbandLabel(plan, label) {
+  if (!label?.labelId) return null;
+  const row = (term, value, className = '') => (value
+    ? el('div', { class: `store-label-row ${className}`.trim() }, el('dt', {}, term), el('dd', {}, value))
+    : null);
+  const link = (target) => newTabLink(target?.url, target?.text);
+  const fees = (list) => (list || []).filter((fee) => fee?.item)
+    .map((fee) => row(fee.item, fee.amount, 'store-label-indent'));
+  const section = (className, ...children) => {
+    const shown = children.flat().filter(Boolean);
+    return shown.length ? el('dl', { class: `store-label-section ${className}` }, shown) : null;
+  };
+  const heading = (value) => el('div', { class: 'store-label-heading' }, el('dt', {}, value));
+  const months = promoMonths(plan);
+  const intro = months && finalPrice(plan) !== regularPrice(plan);
+  const monthly = (value) => text('store-label-per-month', { price: usd(value) });
+  const { speeds = {} } = label;
+  const supportParts = [link(label.support), label.supportPhone
+    ? el('a', { href: `tel:${label.supportPhone.replace(/[^0-9+]/g, '')}` }, label.supportPhone)
+    : null].filter(Boolean);
+  return el(
+    'details',
+    { class: 'store-label' },
+    el('summary', {}, text('store-label-summary', { plan: plan.name })),
+    el(
+      'div',
+      { class: 'store-label-body' },
+      el('p', { class: 'store-label-title' }, label.planTitle),
+      label.headline ? el('p', { class: 'store-label-headline' }, label.headline) : null,
+      el('p', { class: 'store-label-disclosure' }, label.disclosure),
+      section(
+        'store-label-price',
+        row(text('store-label-monthly-price'), monthly(finalPrice(plan)), 'store-label-strong'),
+        intro ? el('div', { class: 'store-label-note' }, el('dd', {}, text('store-label-intro'))) : null,
+        intro ? el('div', { class: 'store-label-note' }, el('dd', {}, text('store-label-after', {
+          price: usd(regularPrice(plan)), months,
+        }))) : null,
+        row(text('store-label-contract'), label.contractTerm, 'store-label-indent'),
+        row(text('store-label-terms'), link(label.contractTerms), 'store-label-indent'),
+      ),
+      section(
+        'store-label-charges',
+        heading(text('store-label-charges')),
+        label.monthlyFees?.length ? el('div', { class: 'store-label-sub' }, el('dt', {}, text('store-label-monthly-fees'))) : null,
+        fees(label.monthlyFees),
+        label.oneTimeFees?.length ? el('div', { class: 'store-label-sub' }, el('dt', {}, text('store-label-one-time-fees'))) : null,
+        fees(label.oneTimeFees),
+      ),
+      section(
+        'store-label-speeds',
+        heading(text('store-label-speeds')),
+        row(text('store-label-download'), speeds.download, 'store-label-indent'),
+        row(text('store-label-upload'), speeds.upload, 'store-label-indent'),
+        row(text('store-label-latency'), speeds.latency, 'store-label-indent'),
+        el('div', { class: 'store-label-note store-label-indent' }, el('dd', {}, text('store-label-speeds-note'))),
+      ),
+      section(
+        'store-label-data',
+        row(text('store-label-data'), label.dataIncluded, 'store-label-strong'),
+        label.dataPolicy ? el('div', { class: 'store-label-note' }, el('dd', {}, richText(label.dataPolicy))) : null,
+        row(text('store-label-data-charges'), label.additionalDataCharges, 'store-label-indent'),
+      ),
+      section(
+        'store-label-policies',
+        row(text('store-label-network'), link(label.networkManagement), 'store-label-strong'),
+        row(text('store-label-privacy'), link(label.privacy), 'store-label-strong'),
+        row(
+          text('store-label-support'),
+          supportParts.length ? el('span', { class: 'store-label-support' }, supportParts) : null,
+          'store-label-strong',
+        ),
+      ),
+      el(
+        'p',
+        { class: 'store-label-fcc' },
+        `${text('store-label-fcc')} `,
+        newTabLink(text('store-label-fcc-url'), text('store-label-fcc-link')),
+      ),
+      el('p', { class: 'store-label-id' }, label.labelId),
+    ),
+  );
+}
+
 function buildPlanCard(plan, name) {
   const badge = attribute(plan, 'badge');
   const details = [attribute(plan, 'data'), attribute(plan, 'contract')].filter(Boolean);
@@ -384,6 +532,8 @@ export default async function decorate(block) {
   const plans = products.filter((p) => attribute(p, 'product_type') === 'plan');
   const fees = products.filter((p) => attribute(p, 'product_type') === 'fee' && attribute(p, 'required') === 'yes');
   const addons = products.filter((p) => attribute(p, 'product_type') === 'addon');
+  // a broadband label per plan; a plan without one still sells
+  const labels = await getBroadbandLabels(plans);
 
   // order form: plans, add-ons and checkout; the summary sits beside it
   const orderForm = el('form', { class: 'store-order', hidden: true });
@@ -649,7 +799,12 @@ export default async function decorate(block) {
       const offered = plans.filter((plan) => (result.plans.length
         ? result.plans.includes(plan.sku)
         : attribute(plan, 'address_only') !== 'yes'));
-      planList.replaceChildren(...offered.map((plan) => buildPlanCard(plan, planName)));
+      planList.replaceChildren(...offered.map((plan) => el(
+        'div',
+        { class: 'store-plan-item' },
+        buildPlanCard(plan, planName),
+        buildBroadbandLabel(plan, labels.get(plan.sku)),
+      )));
       serviceAddress.textContent = formatAddress(address);
       orderForm.hidden = false;
       const wanted = offered.find((plan) => plan.sku === cart.wanted);

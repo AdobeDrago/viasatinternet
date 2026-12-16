@@ -259,6 +259,117 @@
   font-weight: 700;
 }
 
+/* a plan card with its broadband label under it */
+.store .store-plan-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* broadband facts label (FCC format), opened from under the card */
+.store .store-label {
+  border-radius: var(--store-radius);
+  box-shadow: 0 0 0 1px var(--store-ring);
+  background-color: var(--viasat-white);
+  font-size: var(--body-font-size-s);
+}
+
+.store .store-label summary {
+  border-radius: var(--store-radius);
+  padding: 0.75rem 1.5rem;
+  color: var(--viasat-teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.store .store-label summary:focus-visible {
+  outline: 2px solid var(--viasat-focus);
+  outline-offset: 0.125rem;
+}
+
+.store .store-label-body {
+  margin: 0 0.5rem 0.5rem;
+  border-radius: var(--store-radius);
+  box-shadow: 0 0 0 1px var(--store-ring);
+  padding: 0.75rem;
+  line-height: 1.4;
+}
+
+.store .store-label-body dl,
+.store .store-label-body dd,
+.store .store-label-body > p {
+  margin: 0;
+}
+
+.store .store-label-title {
+  margin-bottom: 0.5rem;
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-s);
+}
+
+.store .store-label-headline {
+  font-weight: 700;
+}
+
+.store .store-label-section,
+.store .store-label-fcc {
+  border-top: 1px solid var(--viasat-ink);
+}
+
+.store .store-label-price {
+  border-top-width: 6px;
+}
+
+.store .store-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.store .store-label-row dd {
+  margin-left: auto;
+  font-weight: 700;
+  text-align: right;
+}
+
+.store .store-label-strong dt,
+.store .store-label-heading dt {
+  font-weight: 700;
+}
+
+.store .store-label-indent,
+.store .store-label-indent + .store-label-note {
+  padding-left: 1rem;
+}
+
+.store .store-label-body a {
+  color: var(--viasat-teal);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.store .store-label-body a:focus-visible {
+  outline: 2px solid var(--viasat-focus);
+  outline-offset: 0.125rem;
+}
+
+.store .store-label-support {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-weight: 400;
+}
+
+.store .store-label-fcc {
+  padding-top: 0.25rem;
+}
+
+.store .store-label-id {
+  margin-top: 0.75rem;
+  color: var(--viasat-text-secondary);
+}
+
 .store .store-addon-list {
   display: grid;
   gap: 1rem;

@@ -78,6 +78,7 @@ In the site config's `public.default` section, served at `/config.json`: the sam
 | `store-mode` | `mock` | Where product data comes from. `mock` reads the `/data/mock/` sheets. `commerce` reads Adobe Commerce. |
 | `store-entry` | `param` | The demo's site-wide switch: where buy.viasat.com links and the address lookup send visitors. `param`: to `/store` once the visitor opened the site with `?store=1` (kept for the browser tab; `?store=0` ends it), otherwise buy.viasat.com. `always`: always `/store`. `off`: always buy.viasat.com. `/store` itself works with any value. |
 | `store-abandon-delay-seconds` | `45` | Idle time before "Still thinking it over?" |
+| `store-labels-url` | `https://da-sc.adobeaem.workers.dev/preview/adobedrago/viasatinternet/products` | Where the broadband label documents are read (section 3, "Broadband labels"). `preview` reads previewed documents; use `live` once they are published. Empty: no labels. |
 
 Everything in `public` is served to every visitor. It must never hold a secret; the Catalog Service `x-api-key` is a public key by design.
 
@@ -235,6 +236,21 @@ Data:
 
 Any address not in this sheet is not available.
 
+### Broadband labels (structured content)
+
+Each plan's FCC broadband label lives in DA as structured content: one document per plan in `/products/`, made with the **Broadband label** schema ([docs/schemas/broadband-label.json](schemas/broadband-label.json), created in the Schema Editor as `broadband-label`). It is a schema of its own because the label is a legal disclosure, owned and reviewed apart from the marketing text. Each document holds:
+
+- `sku` and `name`: which plan it is for. The store skips a document whose SKU is not the plan's.
+- the label as Viasat publishes it, copied from "View Broadband facts" on buy.viasat.com: the title and headline, the contract term and terms link, the monthly and one-time fees as worded on the label (such as "$0 - $500"), typical speeds and latency, data included and the data policy (rich text), additional data charges, policy and support links, the support phone and the label ID.
+
+Each document is named after the plan's URL key (`/products/essentials`, `/products/unleashed-max`). After loading the catalog, `getBroadbandLabels()` in `scripts/store-data.js` reads one document per plan from the structured content delivery service (`store-labels-url`, section 2). That needs no query index and, with `preview`, nothing published. A plan without a document, or whose document fails to load, is sold without a label, and the console says why.
+
+The broadband label under each plan card follows Viasat's layout. Only the Monthly Service Fee and the "will be $X after N months" line come from the catalog, because those are the prices the cart charges. The fees are the label's own wording, not the cart's: a label lists every fee a customer may pay (a lifetime lease instead of the monthly one, installation from $0 to $500), and the cart charges only one of each. The sentences that are the same on every label (the speeds note, the FCC line, the headings) are `store-label-` keys in `/placeholders`. The data policy's rich text is cleaned before it shows: only paragraphs, lists, emphasis and https, mailto or tel links are kept.
+
+This is the part that stays when Commerce replaces the catalog: Commerce owns prices, promotions and fees, and `urlKey` is a standard Commerce product field, so the same lookup keeps working.
+
+Setup, done once: the org config's `editor.path` maps `/adobedrago/viasatinternet/products` to the structured content editor (`https://da.live/form#`). The store needs no query index of `/products/**`; one can be added for other uses.
+
 ### Store text
 
 Every word the store shows, apart from the authored introduction and the product data, comes from the site's placeholders sheet: the DA sheet `/placeholders`, served at `/placeholders.json`. It has two columns, `Key` and `Text`, and the store's keys all start with `store-`. Authors change the wording in DA and preview the sheet; no code change is needed. Other blocks can add their own keys to the same sheet.
@@ -288,6 +304,29 @@ The keys the store needs are listed in `TEXT_KEYS` in `blocks/store/store.js`. I
 | `store-total-months` | Months {from}–{to} |
 | `store-total-after` | After {months} months |
 | `store-total-after-one` | After the first month |
+| `store-label-summary` | Broadband facts for {plan} |
+| `store-label-per-month` | {price}/month |
+| `store-label-monthly-price` | Monthly Service Fee |
+| `store-label-intro` | This Monthly Service Fee is an introductory rate. |
+| `store-label-after` | Monthly Service Fee will be {price} after {months} months. |
+| `store-label-contract` | Contract term |
+| `store-label-terms` | Contract Terms and Conditions |
+| `store-label-charges` | Additional Charges & Terms |
+| `store-label-monthly-fees` | Monthly fees |
+| `store-label-one-time-fees` | One-time fees |
+| `store-label-speeds` | Speeds Provided with Plan |
+| `store-label-download` | Typical download speeds |
+| `store-label-upload` | Typical upload speeds |
+| `store-label-latency` | Typical latency |
+| `store-label-speeds-note` | Typical Speeds are the expected speeds during network congestion when you have not exceeded your plan’s data or usage thresholds. |
+| `store-label-data` | Data included with Monthly Price |
+| `store-label-data-charges` | Charges for Additional Data Usage |
+| `store-label-network` | Network Management Policy |
+| `store-label-privacy` | Privacy Policy |
+| `store-label-support` | Customer support |
+| `store-label-fcc` | Learn more about the terms used on this label by visiting the Federal Communications Commission’s Consumer Resource Center: |
+| `store-label-fcc-link` | fcc.gov/consumer |
+| `store-label-fcc-url` | https://www.fcc.gov/consumer |
 | `store-total-due` | Due at installation |
 | `store-idle-title` | Still thinking it over? |
 | `store-idle-text` | Your plan is saved. Finish your order while it’s still here. |
@@ -317,25 +356,15 @@ Fill in the `commerce-*` and `headers` values in the site config and set `store-
 | `sessionStorage` cart in `scripts/store-cart.js` | Cart drop-in (`@dropins/storefront-cart`) on `commerce-core-endpoint` | Needs the drop-ins installed. The idle notice keeps working the same way. |
 | The `store-` keys in `/placeholders` | The drop-ins' own text, overridden through their `langDefinitions` | The plan, add-on and summary text stays in `/placeholders`; cart and checkout text moves to the drop-ins |
 | `placeOrder()` shows a confirmation and sends nothing | Checkout drop-in or Viasat's order system | Payment and order placement need their own ticket and a privacy review |
-| No broadband labels | One FCC Broadband Consumer Label per plan, from Viasat's systems | Required by law wherever a plan is sold, so a real store needs it before launch. See below. |
+| Broadband labels from the broadband label documents | One FCC Broadband Consumer Label per plan and address, from Viasat's systems | Required by law wherever a plan is sold. The demo's labels are authored per plan, not per address. See below. |
 
 ### Broadband labels
 
-Since 2024 the FCC has required internet providers to show a Broadband Consumer Label for each plan wherever the plan is sold, including the checkout. buy.viasat.com shows one per plan with a "View Broadband facts" link on each plan card. The demo has none, because it sells nothing and says so.
-
-Each label shows:
-
-- the monthly price, and the price after any promotion
-- the contract term
-- monthly fees: government taxes, the Administrative Cost Recovery Fee ($3.49) and the lease ($15/mo.)
-- one-time fees: the lifetime lease ($250, in place of the monthly lease), installation ($0 to $500) and the early termination fee
-- typical download and upload speeds and latency
-- the data policy, with links to the network management and privacy policies
-- a unique label ID
+Since 2024 the FCC has required internet providers to show a Broadband Consumer Label for each plan wherever the plan is sold, including the checkout. buy.viasat.com shows one per plan with a "View Broadband facts" link on each plan card. The demo shows one under each plan card, from the broadband label documents (section 3) and the catalog.
 
 Labels depend on the address as well as the plan: the Unlimited Bronze, Silver and Gold 12 plans in Marfa, TX have their own labels. So they should come from Viasat's systems with the plan list, not be authored in DA. In Commerce they are usually a content fragment or a set of attributes per product.
 
-The demo already uses the labels for what a customer pays: the admin fee and the monthly lease. It leaves out the early termination fee, which is charged only on cancelling ($15 for each month left on Essentials and the Unlimited 12 plans, $0 on Unleashed and Unleashed Max), and the speeds, which the store does not show.
+The demo's labels are typed in from each plan's label on buy.viasat.com, one per plan (section 3, "Broadband labels"); a real store needs one per plan and address. The catalog's admin fee and monthly lease are the same figures, charged in the cart.
 
 ## 5. How to test
 

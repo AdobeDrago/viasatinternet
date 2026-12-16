@@ -14,6 +14,8 @@ One block, one cell. Everything in the cell is kept as the store's introduction.
 
 Page metadata for `/store`: `Offers: off` and `Lookup: off`, so the header's scroll bar (offers strip and address bar) doesn't show above the checkout.
 
+Each plan's broadband label comes from its document in DA, `/products/<url key>`, made with the Broadband label schema (see docs/store.md, "Broadband labels").
+
 The plans, add-ons, checkout and confirmation are built from the store data (`scripts/store-data.js`), not authored. Their wording comes from the `store-` keys in the placeholders sheet (`/placeholders`), listed in [docs/store.md](../../docs/store.md#store-text).
 
 ## Supported variations
@@ -213,6 +215,19 @@ Feature: Simulated store
     Given the store page has page metadata "Offers: off" and "Lookup: off"
     When I scroll the page
     Then no offers strip or address bar shows under the header
+
+  Scenario: A plan's broadband label matches Viasat's
+    Given the broadband label document "/products/essentials" has the Essentials label from buy.viasat.com
+    When I check "100 Main St, Ashford, AL 36312" and press "Continue"
+    Then under the Essentials card "Broadband facts for Essentials" opens the label
+    And the Monthly Service Fee "$39.99/month" and "Monthly Service Fee will be $69.99 after 12 months." come from the catalog
+    And every other line reads as on Viasat's Essentials label, in the same order
+    And its links open in a new tab
+
+  Scenario: A plan without a label document still sells
+    Given a plan has no broadband label document, or it does not load
+    Then its card shows without a label
+    And the plan can be ordered as before
 
   Scenario: Keyboard use
     Given a covered address

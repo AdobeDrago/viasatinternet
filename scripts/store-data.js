@@ -169,6 +169,38 @@ export async function getProducts(skus = []) {
   return skus.length ? products.filter((product) => skus.includes(product.sku)) : products;
 }
 
+/**
+ * Broadband labels: one structured content document per plan, authored in DA with the
+ * broadband-label schema (docs/schemas/broadband-label.json) and named after the plan's URL key,
+ * read from the structured content delivery service. They stay when Commerce replaces the
+ * catalog. A plan without a document is shown without a label.
+ * @param {object[]} plans Plans (ProductView), each with urlKey and sku
+ * @returns {Promise<Map<string, object>>} SKU -> the document's data
+ */
+export async function getBroadbandLabels(plans) {
+  const base = String(getConfigValue('store-labels-url') || '').replace(/\/+$/, '');
+  const labels = new Map();
+  if (!base) return labels;
+  await Promise.all(plans.filter((plan) => plan.urlKey).map(async (plan) => {
+    try {
+      const resp = await fetch(`${base}/${encodeURIComponent(plan.urlKey)}`);
+      if (resp.status === 404) return;
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const { data } = await resp.json();
+      if (data?.sku !== plan.sku) {
+        // eslint-disable-next-line no-console
+        console.warn(`store: broadband label ${plan.urlKey} is for ${data?.sku}, not ${plan.sku}`);
+        return;
+      }
+      labels.set(plan.sku, data);
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.warn(`store: broadband label ${plan.urlKey} did not load`, error);
+    }
+  }));
+  return labels;
+}
+
 const normalize = (value) => text(value).toLowerCase().replace(/[.,#]/g, ' ').replace(/\s+/g, ' ')
   .trim();
 
