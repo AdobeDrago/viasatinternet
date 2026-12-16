@@ -20,6 +20,26 @@ export const DEFAULTS = {
   'store-labels-url': 'https://da-sc.adobeaem.workers.dev/preview/adobedrago/viasatinternet/products',
 };
 
+/**
+ * Whether a demo switch is on for this tab: ?name=1 turns it on, ?name=0 turns it off.
+ * @param {string} name URL parameter
+ * @param {string} key sessionStorage key
+ * @returns {boolean}
+ */
+export function tabSwitch(name, key) {
+  const value = new URLSearchParams(window.location.search).get(name);
+  try {
+    if (value === '1') sessionStorage.setItem(key, '1');
+    if (value === '0') sessionStorage.removeItem(key);
+    return sessionStorage.getItem(key) === '1';
+  } catch {
+    return value === '1';
+  }
+}
+
+/** Whether checkout suggests installation dates (?dates=1) instead of the plain date field. */
+export const askedForDates = () => tabSwitch('dates', 'viasat-store-dates');
+
 let config = {};
 let configPromise;
 

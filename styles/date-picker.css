@@ -1,0 +1,130 @@
+/* Date picker (scripts/date-picker.js) */
+.date-picker {
+  margin-top: 1rem;
+}
+
+.date-picker fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.date-picker fieldset + fieldset {
+  margin-top: 1.5rem;
+}
+
+.date-picker legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.date-picker .date-picker-note {
+  margin: 0.25rem 0 0;
+  color: var(--viasat-text-secondary);
+  font-size: var(--body-font-size-s);
+}
+
+.date-picker .date-picker-none {
+  margin: 0.75rem 0 0;
+  font-weight: 600;
+}
+
+.date-picker .date-picker-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.date-picker .date-picker-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 4rem;
+  border-radius: 1rem;
+  padding: 0.75rem 2.75rem 0.75rem 1rem;
+  background-color: var(--viasat-white);
+  box-shadow: 0 0 0 1px var(--viasat-gray-600);
+  cursor: pointer;
+}
+
+.date-picker .date-picker-option:hover {
+  box-shadow: 0 0 0 2px var(--viasat-gray-600);
+}
+
+.date-picker .date-picker-option:has(:checked) {
+  box-shadow: 0 0 0 2px var(--viasat-teal);
+}
+
+.date-picker .date-picker-option:has(:checked)::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 0.625rem);
+  right: 1rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  background-color: var(--viasat-teal);
+  mask: url('/icons/check.svg') center / contain no-repeat;
+}
+
+.date-picker .date-picker-option:has(:disabled) {
+  background-color: var(--viasat-gray-100);
+  box-shadow: none;
+  color: var(--viasat-text-secondary);
+  cursor: not-allowed;
+}
+
+.date-picker .date-picker-name {
+  font-weight: 700;
+}
+
+.date-picker .date-picker-tag {
+  color: var(--viasat-teal);
+  font-size: var(--body-font-size-s);
+  font-weight: 600;
+}
+
+.date-picker :disabled ~ .date-picker-name {
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.date-picker :disabled ~ .date-picker-tag {
+  color: inherit;
+}
+
+.date-picker .date-picker-more {
+  margin: 1rem 0 0;
+  border: 0;
+  padding: 0.25rem 0;
+  background: none;
+  color: var(--link-color);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.date-picker .date-picker-option:has(:focus-visible),
+.date-picker .date-picker-more:focus-visible,
+.date-picker .date-picker-none:focus-visible {
+  outline: 2px solid var(--viasat-focus);
+  outline-offset: 0.25rem;
+}
+
+.date-picker .date-picker-input,
+.date-picker .date-picker-hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.date-picker [hidden] {
+  display: none;
+}
