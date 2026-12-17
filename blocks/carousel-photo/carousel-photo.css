@@ -17,6 +17,12 @@
   container-type: inline-size;
 }
 
+/* a band holding only the carousel (plans orange band): slides start at the band's top edge,
+   32px of band under the arrows */
+main > .section:has(> .carousel-photo-wrapper:only-child) {
+  padding: 0 0 2rem;
+}
+
 .carousel-photo .carousel-photo-slides-container {
   position: relative;
 }

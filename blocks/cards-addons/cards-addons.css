@@ -8,6 +8,26 @@
   list-style: none;
 }
 
+/*
+ * plans "Enhance your online experience": the source band keeps 32px above and below,
+ * the cards sit 48px under the intro and the "Shop plans & add-ons" button 48px under the cards
+ */
+main > .section.cards-addons-container {
+  padding-block: 2rem;
+}
+
+:where(.section > div:not(:first-child)) > .cards-addons {
+  margin-top: 3rem;
+}
+
+main > .section > .cards-addons-wrapper + .default-content-wrapper {
+  margin-top: 3rem;
+}
+
+main > .section > .cards-addons-wrapper + .default-content-wrapper > :last-child {
+  margin-bottom: 0;
+}
+
 .cards-addons > ul > li {
   display: flex;
   flex-direction: column;

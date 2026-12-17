@@ -22,6 +22,11 @@
   --columns-callout-bg: var(--viasat-ink);
 }
 
+/* source components stack 48px apart (plans: callout under the "Save $360" panel) */
+:where(.section > div:not(:first-child)) > .columns-callout {
+  margin-top: 3rem;
+}
+
 .columns-callout .columns-callout-row {
   display: flex;
   flex-wrap: wrap;
