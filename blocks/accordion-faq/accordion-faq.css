@@ -16,6 +16,16 @@ main > .section.accordion-faq-container {
   text-wrap: balance;
 }
 
+/* sub-headers that group the questions under the section title (caf-ii):
+   start-aligned even in a centered section, source heading-lg (24/32 at every width) */
+.accordion-faq-container > .default-content-wrapper > :is(h2, h3) + h3,
+.accordion-faq-container > .accordion-faq-wrapper + .default-content-wrapper > h3 {
+  margin-top: 1rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  text-align: start;
+}
+
 .accordion-faq {
   --accordion-faq-divider: var(--viasat-gray-200);
   --accordion-faq-link: var(--viasat-warm-600);
