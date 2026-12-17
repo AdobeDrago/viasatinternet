@@ -345,7 +345,8 @@ body.viasatinternet {
 
 /*
  * Below 1024px the header holds the 64px bar, the address row and the offers strip (like the
- * source's mobile header). Until the header block has loaded, reserve their measured heights,
+ * source's mobile header). Until the address row's form has loaded (it arrives after the header,
+ * through a fragment; pages without the row never get one), reserve their measured heights,
  * which step with the text wrapping, so the page doesn't move down when it arrives (CLS).
  * Page metadata "Lookup: off" / "Offers: off" drops a row, "Call: off" the address row's call
  * button (64px while the row is stacked), as in blocks/header/header.js.
@@ -356,7 +357,7 @@ body.viasatinternet {
     --vi-reserve-offers: 180px;
   }
 
-  :where(body.viasatinternet) header:not(:has(.nav-wrapper)) {
+  :where(body.viasatinternet) header:not(:has(.nav-sticky-lookup .address-lookup-form)) {
     height: auto;
     min-height: calc(64px + var(--vi-reserve-lookup) - var(--vi-reserve-lookup-call, 0px) + var(--vi-reserve-offers));
   }
