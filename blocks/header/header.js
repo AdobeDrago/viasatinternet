@@ -8,8 +8,11 @@ import {
 } from '../../scripts/nav.js';
 import { decorateFragment, getFragmentSite, loadFragment } from '../fragment/fragment.js';
 
-// media query match that indicates mobile/tablet width
-const isDesktop = window.matchMedia('(min-width: 900px)');
+// media query match that indicates mobile/tablet width; the Viasat Internet header switches at
+// 1024px like the source (its mobile header covers tablets), other sites at 900px
+const isDesktop = window.matchMedia(document.body.classList.contains('viasatinternet')
+  ? '(min-width: 1024px)'
+  : '(min-width: 900px)');
 
 /**
  * Closes the open nav dropdown (desktop) or the nav menu (mobile) on Escape
@@ -201,10 +204,12 @@ function buildListCarousel(list) {
  * Builds the bar that is revealed under the header once the page is scrolled:
  * each block of content becomes a full-width row, a list becomes a carousel.
  * Fragment links in it are resolved by the fragment auto-block when the nav loads.
+ * The address row ends with a copy of the main bar's call link, as on the source.
  * @param {Element} section The sticky section of the nav
+ * @param {Element} [callLink] The main bar's call (tel:) link
  * @returns {Element} the sticky bar
  */
-function buildStickyBar(section) {
+function buildStickyBar(section, callLink) {
   const bar = document.createElement('div');
   bar.className = 'nav-sticky-bar';
   const lookup = document.createElement('div');
@@ -212,10 +217,12 @@ function buildStickyBar(section) {
   const offers = document.createElement('div');
   offers.className = 'nav-sticky-row nav-sticky-offers';
   // page metadata "Offers: off" hides the offers strip, "Lookup: off" the address bar
-  // (the store page has its own address field)
+  // (the store page has its own address field), "Call: off" the address bar's call button
+  // (CAF II lists its own program numbers)
   const isOff = (name) => /^(off|false|no|hide|none)$/i.test(getMetadata(name).trim());
   const hideOffers = isOff('offers');
   const hideLookup = isOff('lookup');
+  const hideCall = isOff('call');
   const items = [...section.children].flatMap((child) => (
     child.classList.contains('default-content-wrapper') ? [...child.children] : [child]
   ));
@@ -224,6 +231,11 @@ function buildStickyBar(section) {
       if (!hideOffers) offers.append(buildListCarousel(child));
     } else if (!hideLookup) lookup.append(child);
   });
+  if (callLink && !hideCall && lookup.children.length) {
+    const call = callLink.cloneNode(true);
+    call.className = 'nav-sticky-call';
+    lookup.append(call);
+  }
   [lookup, offers].forEach((row) => {
     if (row.children.length) bar.append(row);
   });
@@ -350,7 +362,7 @@ export default async function decorate(block) {
   }
   if (navSticky) {
     navSticky.remove();
-    const stickyBar = buildStickyBar(navSticky);
+    const stickyBar = buildStickyBar(navSticky, nav.querySelector('.nav-tools a[href^="tel:"]'));
     if (stickyBar.children.length) navWrapper.append(stickyBar);
   }
   block.append(navWrapper);
