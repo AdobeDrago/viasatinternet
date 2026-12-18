@@ -13,6 +13,11 @@
   list-style: none;
 }
 
+/* source: the plan grid sits 48px under the content above it (plans intro) */
+:where(.section > div:not(:first-child)) > .cards-plans {
+  margin-top: 3rem;
+}
+
 .cards-plans > ul > li {
   position: relative;
   display: flex;

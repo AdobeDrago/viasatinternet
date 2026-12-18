@@ -84,6 +84,18 @@
   margin: 0;
 }
 
+/* option "top": copy at the top of the photo (source data-secondary-pos="top", plans) */
+.hero-photo.top {
+  align-items: flex-start;
+}
+
+/* option "fade": source picture[data-overlay="orange-band-fade"], no dark tint: a light warm wash
+   at the top and a fade into the orange band below the photo (plans) */
+.hero-photo.fade .hero-photo-media::after {
+  background-color: transparent;
+  background-image: var(--viasat-hero-band-fade);
+}
+
 /* optional "left" variant: source picture[data-overlay="dark-gradient"], copy in the left half */
 .hero-photo.left .hero-photo-content {
   max-width: none;
@@ -93,6 +105,11 @@
 @media (width >= 768px) {
   .hero-photo {
     min-height: min(calc(100cqi * 5 / 12), 37.5rem);
+  }
+
+  /* option "full": source data-desktop-height="full", 15:8 capped at 768px (48rem) (plans) */
+  .hero-photo.full {
+    min-height: min(calc(100cqi * 8 / 15), 48rem);
   }
 }
 

@@ -6,7 +6,8 @@
     "purpose": "Slim dark rounded callout bar: message left, single action right",
     "observed": [
       "Dark rounded bar: highlighted 'Not sure which plan is right for you?' + text | phone CTA 'Call 1-855-393-3302'",
-      "Dark teal rounded bar: 'Choose your internet plan, then add the EasyCare option ... Log in to My Viasat to add EasyCare.' | button 'Shop internet plans'"
+      "Dark teal rounded bar: 'Choose your internet plan, then add the EasyCare option ... Log in to My Viasat to add EasyCare.' | button 'Shop internet plans'",
+      "White rounded box, body text: 'Viasat, together with Connect America Fund Phase II (CAF II), offers ...' + inline link 'See if you qualify'"
     ]
   },
   "contentPattern": {
@@ -20,9 +21,18 @@
       "cream"
     ]
   },
-  "options": [],
+  "options": [
+    {
+      "class": "neutral",
+      "label": "Navy bar"
+    },
+    {
+      "class": "light",
+      "label": "White box with body text"
+    }
+  ],
   "memberVariantIds": [],
-  "usage": "Plan-help bar (plans), EasyCare shop bar (easycare).",
+  "usage": "Plan-help bar and CAF II note (plans), EasyCare shop bar (easycare).",
   "reuseGuidance": "Author as \"Columns Callout\". The cell holding only links gets .columns-callout-action-col. Panel color differences (navy vs teal) belong to the design pass.",
   "sourceUrls": [
     "https://www.viasatinternet.com/satellite-internet/plans/",

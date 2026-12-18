@@ -56,6 +56,11 @@ body.viasatinternet {
   --viasat-cta-gradient-pressed: linear-gradient(96.89deg, #a82200 -13.2%, #fe9110 149.61%);
   --viasat-hero-orange-fade: linear-gradient(134.42deg, rgb(235 98 0 / 60%) 3.95%, rgb(235 98 0 / 0%) 36.87%);
   --viasat-hero-dark-fade: linear-gradient(119.31deg, rgb(0 0 0 / 20%) 27.71%, transparent 57.57%);
+
+  /* hero-photo "fade" (source orange-band-fade): warm wash at the top, fade into the orange band at the bottom */
+  --viasat-hero-band-fade:
+    linear-gradient(rgb(248 151 5 / 0%) 90.5%, var(--viasat-orange-band)),
+    linear-gradient(rgb(229 91 11 / 20%) 19.13%, rgb(243 141 14 / 0%) 39.25%);
   --viasat-media-scrim: linear-gradient(180deg, transparent 12.32%, rgb(0 0 0 / 40%) 74.19%);
   --viasat-featured-gradient: linear-gradient(144.74deg, #e57200 -13.52%, #fdcd00 15.04%, #fda500 48.42%, #fdcd00 75.17%, #e57200 107.73%);
 

@@ -148,6 +148,12 @@ body.viasatinternet {
   line-height: 32px;
 }
 
+/* bold runs keep the source's 700: red-hat-display goes up to 800, so the browser's `bolder`
+   inside 700 text (table labels, callout lead-in) drew heavier than the source */
+:where(body.viasatinternet) main :is(b, strong) {
+  font-weight: 700;
+}
+
 :where(body.viasatinternet) main :is(ul, ol) {
   padding-left: 40px;
 }
@@ -397,6 +403,41 @@ body.viasatinternet {
 
 :where(body.viasatinternet) main > .section.centered > .default-content-wrapper {
   text-align: center;
+}
+
+/*
+ * section style "legal" (Section Metadata): the section's text is small print, source legal
+ * 12px in a 24px line box, 16px between paragraphs (plans footnotes and disclaimers, EasyCare terms).
+ * Blocks in the section keep their own type.
+ */
+:where(body.viasatinternet) main > .section.legal > .default-content-wrapper > p {
+  font-size: var(--body-font-size-xs);
+  line-height: 1.5rem;
+}
+
+/* a line right under the section heading is the lead (source heading-md 20/28), 32px from the
+   heading and from the small print under it (plans "Compare Viasat's satellite internet plans…") */
+:where(body.viasatinternet) main > .section.legal > .default-content-wrapper > h2 + p {
+  margin-top: 2rem;
+  font-family: var(--heading-font-family);
+  font-size: var(--viasat-lead-font-size);
+  font-weight: 700;
+  line-height: var(--viasat-lead-line-height);
+}
+
+:where(body.viasatinternet) main > .section.legal > .default-content-wrapper > h2 + p + p {
+  margin-top: 2rem;
+}
+
+/* footnotes under a block: 24px below it, and start-aligned even in a centered section */
+:where(body.viasatinternet) main > .section.legal > div:not(.default-content-wrapper) + .default-content-wrapper {
+  margin-top: 1.5rem;
+  text-align: start;
+}
+
+/* a block after those footnotes keeps the same 24px (plans: "Save $360" panel under the plan notes) */
+:where(body.viasatinternet) main > .section.legal > .default-content-wrapper:not(:first-child) + div {
+  margin-top: 1.5rem;
 }
 
 /* ------------------------------------------------------------------

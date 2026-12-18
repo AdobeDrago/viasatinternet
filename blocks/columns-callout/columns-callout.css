@@ -2,7 +2,8 @@
  * Columns Callout: rounded dark bar (source bm-box backgroundcolor="expressive-stronger",
  * px/py 200, gap 150, radius lg), message left, action right.
  * Option "neutral": the navy surface-00 bar (plans page).
- * The bar is always dark, so it sets the dark-surface colors itself, whatever the section style.
+ * Option "light": white box with body text (plans CAF II note).
+ * The bar sets its own surface colors (dark by default), whatever the section style.
  */
 .columns-callout {
   --text-color: var(--viasat-on-dark-text);
@@ -20,6 +21,31 @@
 
 .columns-callout.neutral {
   --columns-callout-bg: var(--viasat-ink);
+}
+
+/* source bm-box backgroundcolor="inverse": back to the light-surface colors */
+.columns-callout.light {
+  --text-color: var(--viasat-ink);
+  --link-color: var(--viasat-ink);
+  --link-hover-color: var(--viasat-ink);
+  --viasat-btn-primary-bg: var(--viasat-ink);
+  --viasat-btn-primary-fg: var(--viasat-white);
+  --viasat-btn-primary-bg-hover: var(--viasat-gray-900);
+  --viasat-btn-secondary-fg: var(--viasat-ink);
+  --viasat-btn-secondary-ring: var(--viasat-ink);
+  --viasat-btn-secondary-bg-hover: var(--viasat-gray-100);
+  --viasat-icon-filter: none;
+  --columns-callout-bg: var(--viasat-white);
+}
+
+/* source components stack 48px apart (plans: callout under the "Save $360" panel) */
+:where(.section > div:not(:first-child)) > .columns-callout {
+  margin-top: 3rem;
+}
+
+/* the light box belongs to the block above it: 24px (plans: under the plan cards) */
+:where(.section > div:not(:first-child)) > .columns-callout.light {
+  margin-top: 1.5rem;
 }
 
 .columns-callout .columns-callout-row {
@@ -57,6 +83,16 @@
   color: var(--viasat-warm-400);
 }
 
+/* light: plain body text (source body-md 16/24) */
+.columns-callout.light .columns-callout-text-col {
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: 400;
+  line-height: 1.5rem;
+  text-wrap: wrap;
+}
+
+
 .columns-callout .columns-callout-text-col a:any-link:not(.button) {
   color: var(--link-color);
   text-decoration: underline;
@@ -70,6 +106,11 @@
   margin-right: 0;
 }
 
+.columns-callout.light .columns-callout-text-col strong {
+  margin-right: 0;
+  color: inherit;
+}
+
 main .columns-callout .columns-callout-action-col p.button-wrapper {
   margin: 0;
 }
@@ -80,7 +121,7 @@ main .columns-callout a.button[href^='tel:']:any-link {
   gap: 0.5rem;
   padding: 0;
   background: none;
-  color: var(--viasat-on-dark-text);
+  color: var(--text-color);
   font-size: var(--viasat-button-font-size);
   line-height: var(--viasat-button-line-height);
   text-decoration: none;
@@ -115,6 +156,11 @@ main .columns-callout a.button[href^='tel:']::after {
   /* source col-lg-9 / col-lg (12-column grid, 24px gap) */
   .columns-callout .columns-callout-text-col {
     flex: 0 1 calc(75% - 6px);
+  }
+
+  /* a message on its own (plans CAF II note) uses the full width */
+  .columns-callout.light .columns-callout-text-col:only-child {
+    flex-basis: 100%;
   }
 
   .columns-callout .columns-callout-action-col {
