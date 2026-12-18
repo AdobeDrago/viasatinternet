@@ -93,9 +93,7 @@
    at the top and a fade into the orange band below the photo (plans) */
 .hero-photo.fade .hero-photo-media::after {
   background-color: transparent;
-  background-image:
-    linear-gradient(rgb(248 151 5 / 0%) 90.5%, var(--viasat-orange-band)),
-    linear-gradient(rgb(229 91 11 / 20%) 19.13%, rgb(243 141 14 / 0%) 39.25%);
+  background-image: var(--viasat-hero-band-fade);
 }
 
 /* optional "left" variant: source picture[data-overlay="dark-gradient"], copy in the left half */
