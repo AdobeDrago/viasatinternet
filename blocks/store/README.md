@@ -186,6 +186,91 @@ Feature: Simulated store
     When I press "Place demo order" with an empty email
     Then the email field reports that it is required and nothing is placed
 
+  Scenario: Suggested dates are off by default
+    Given I opened "/store" without "?dates=1" in this tab
+    When I pick a plan
+    Then checkout shows the plain date field
+
+  Scenario: Suggested installation dates
+    Given I opened "/store?dates=1", and have a covered address and a picked plan
+    Then checkout lists 6 dates, soonest first, each with its day and date
+    And the first open date is marked "Soonest available"
+    And a note says the dates are simulated
+    When I press "Show more dates"
+    Then 6 more dates show, and keyboard focus is on the first open one of them
+
+  Scenario: The switch is kept for the tab
+    Given I opened the Plans page with "?store=1&dates=1"
+    When I go to the store and check an address
+    Then checkout suggests installation dates
+    When I open "/store?dates=0"
+    Then checkout shows the plain date field
+
+  Scenario Outline: The dates follow the rules sheet
+    Given the installation dates sheet has the rule <rule> with the value <value>
+    When checkout suggests dates
+    Then <result>
+
+    Examples:
+      | rule           | value        | result                                         |
+      | lead_days      | 2            | no date is earlier than 2 days from today      |
+      | days_ahead     | 30           | no date is later than 30 days from today       |
+      | closed_weekday | Sunday       | no Sunday is listed                            |
+      | closed_date    | 2026-12-25   | December 25, 2026 is not listed                |
+      | window         | 8 am – 12 pm | "8 am – 12 pm" is a time window of each date   |
+
+  Scenario: Pick a date and time window
+    Given checkout suggests installation dates
+    When I pick a date
+    Then its first open time window is selected
+    And the order summary shows the date and the window
+    When I pick another window, then another date where that window is open
+    Then my window stays selected
+
+  Scenario: Full dates and windows
+    Given a window's simulated bookings have reached its capacity
+    Then the window shows "Full" and can't be picked
+    And a date whose windows are all full shows "Full" and can't be picked
+
+  Scenario: No time windows
+    Given the installation dates sheet has no "window" rows
+    When I pick a date
+    Then no time windows show, and the order summary shows only the date
+
+  Scenario: Suggested date on the confirmation
+    Given I picked a date and window and filled in my contact details
+    When I press "Place demo order"
+    Then the confirmation shows the date and the window
+
+  Scenario: No suggested date picked
+    Given checkout suggests installation dates and I filled in my contact details
+    When I press "Place demo order" without picking a date
+    Then I see "Choose an installation date" and nothing is placed
+
+  Scenario: No open dates
+    Given every date is full
+    Then checkout says no installation dates are available
+    And the order can't be placed
+
+  Scenario: The picked date survives a reload in the same tab
+    Given I picked a date and window
+    When I reload the page
+    Then the same date and window are selected
+    When I check a different address
+    Then no date is selected
+
+  Scenario: Suggested dates cannot load
+    Given the installation dates sheet is missing, or a "store-dates-" key has no text
+    When I open "/store?dates=1" and pick a plan
+    Then checkout shows the plain date field
+    And the reason is logged in the browser console
+
+  Scenario: Suggested dates with a keyboard and screen reader
+    Given checkout suggests installation dates
+    Then Tab reaches the dates and the time windows, and arrow keys move between the open ones
+    And the group's description names the full dates on show
+    And picking a date announces the date with its window
+
   Scenario: Abandoned-cart notice
     Given a covered address and a picked plan
     When I don't move the pointer, type, scroll, touch or change a field for 45 seconds
@@ -259,4 +344,4 @@ Feature: Simulated store
 
 ## Usage
 
-Store page (`/store`). Existing pages send their address lookup and buy.viasat.com links here only when the site config's `store-entry` allows it (see docs/store.md). `/store?plan=unleashed-max` (URL key or SKU) selects that plan once an address offers it.
+Store page (`/store`). Existing pages send their address lookup and buy.viasat.com links here only when the site config's `store-entry` allows it (see docs/store.md). `/store?plan=unleashed-max` (URL key or SKU) selects that plan once an address offers it. `/store?dates=1` suggests installation dates instead of the plain date field, with rules authored in `/data/mock/store-install-dates` (see [docs/store.md](../../docs/store.md#installation-dates)).

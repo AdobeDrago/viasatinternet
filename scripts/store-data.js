@@ -3,6 +3,7 @@
  * The only place the store reads data. The store block only sees what these functions return:
  *   getProducts()          Catalog Service ProductViews (SimpleProductView, ComplexProductView)
  *   checkCoverage(address) whether a test address is covered, and which plans it gets
+ *   getInstallDates()      upcoming installation dates, from the rules sheet
  *   placeOrder(cart)       a demo confirmation; nothing is sent anywhere
  *
  * store-mode "mock" (default) reads the DA sheets in /data/mock/, the only copy of the mock data.
@@ -14,6 +15,7 @@ import { getConfigValue, getHeaders } from './store-config.js';
 
 const PRODUCTS_SHEET = '/data/mock/store-products.json';
 const COVERAGE_SHEET = '/data/mock/store-coverage.json';
+const INSTALL_DATES_SHEET = '/data/mock/store-install-dates.json';
 const CURRENCY = 'USD';
 
 const text = (value) => String(value ?? '').trim();
@@ -329,6 +331,18 @@ export async function checkCoverage({ addressLine1 = '', addressLine2 = '' } = {
   };
   if (text(row.available).toLowerCase() !== 'yes') return { status: 'unavailable', address, plans: [] };
   return { status: 'available', address, plans: list(row.plans) };
+}
+
+/**
+ * Upcoming installation dates, soonest first. A scheduling service would replace this.
+ * @returns {Promise<{date: string, full: boolean, windows: object[]}[]>}
+ */
+export async function getInstallDates() {
+  const [rows, { default: upcomingDates }] = await Promise.all([
+    loadRows(INSTALL_DATES_SHEET),
+    import('./date-slots.js'),
+  ]);
+  return upcomingDates(rows);
 }
 
 /**

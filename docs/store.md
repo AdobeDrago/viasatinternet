@@ -20,11 +20,13 @@ The store is a demo. Plans, prices, test addresses and coverage come from mock d
    - Not found: a "not available" message without the confirmation. With no ZIP and no match, the message asks the visitor to include their ZIP code.
 4. The visitor picks a plan, then add-ons. EasyCare is one product with three tiers, so only one tier can be chosen. Add-ons excluded in the address's state are hidden.
 5. The order summary updates on every change: monthly total during the promotion, monthly total after it, and one-time total.
-6. Checkout on the same page: contact details, service address (pre-filled from the matched test address), preferred installation date, order summary.
+6. Checkout on the same page: contact details, service address (pre-filled from the matched test address), preferred installation date, order summary. With `?dates=1`, the date field becomes a list of suggested dates (section 4, "Installation dates").
 7. "Place order" shows a confirmation that says this is a demo. Nothing is sent anywhere. The session cart is cleared.
 8. After a plan is picked, 45 seconds with no mouse, key, scroll, touch or form activity (typing, autofill, the date picker) shows "Still thinking it over?". It can be dismissed; its button scrolls to checkout with the plan and add-ons still selected. The cart lasts only while the tab is open.
 
 `store-entry` is the site-wide switch for the demo. With the POC setting (`param`), existing pages keep today's behavior: links and lookups go to buy.viasat.com unless the visitor opened the site with `?store=1`. That is kept for the browser tab, so the demo can be shown across pages; `?store=0` ends it. With `off`, everything goes to buy.viasat.com and `/store` can still be opened directly to show the demo. The address lookup's checks against the live site (issue #34 and the EMA gap analysis) keep working, and a demo can still start from any page.
+
+`?dates=1` turns on the suggested installation dates. Like `?store=1`, it works on any page and is kept for the browser tab; `?dates=0` ends it. It is off by default, and checkout then shows the plain date field.
 
 ### Code
 
@@ -32,8 +34,10 @@ The store is a demo. Plans, prices, test addresses and coverage come from mock d
 | --- | --- |
 | `blocks/store/` | The store UI: address field, coverage result, plans, add-ons, checkout, confirmation, idle notice. It only handles `ProductView` objects. Authoring and Gherkin scenarios are in `blocks/store/README.md`. |
 | `scripts/store-config.js` | `loadStoreConfig()` once, then `getConfigValue(key)` and `getHeaders(scope)`, with the same names and arguments as the boilerplate's `@dropins/tools/lib/aem/configs.js` (synchronous after loading, like the boilerplate's after `initializeConfig`) |
-| `scripts/store-data.js` | The only place that reads data: `getProducts(skus)`, `checkCoverage(address)`, `placeOrder(cart)`. In mock mode it reads the `/data/mock/` sheets and returns `ProductView` objects. |
-| `scripts/store-cart.js` | Session cart (selection, address) and the idle timer |
+| `scripts/store-data.js` | The only place that reads data: `getProducts(skus)`, `checkCoverage(address)`, `getInstallDates()`, `placeOrder(cart)`. In mock mode it reads the `/data/mock/` sheets and returns `ProductView` objects. |
+| `scripts/store-cart.js` | Session cart (selection, address, suggested installation date) and the idle timer |
+| `scripts/date-slots.js` | Turns the installation date rules into upcoming dates. Loaded only with `?dates=1`. |
+| `scripts/date-picker.js`, `styles/date-picker.css` | The list of dates and time windows. Loaded only with `?dates=1`. It knows nothing about the store: another page can call it with its own dates and text. |
 | `scripts/placeholders.js` | The boilerplate's `fetchPlaceholders()`, unchanged. The store reads all its text through it (section 5, "Store text"). |
 | `scripts/store-entry.js` | The switch: `storeDestination()` decides whether a buy.viasat.com link or lookup goes to `/store`, and `routeStoreLinks()` (loaded by `scripts/scripts.js` in the lazy phase) handles link clicks. It reads the config and the plans only when such a link is clicked. |
 | `scripts/address-lookup.js` | Unchanged, except asking `scripts/store-entry.js` for the destination. That happens on the form's first focus, before its submit handler runs, so the handler stays as on main and merges cleanly with the address suggestions in PR #65. |
@@ -92,6 +96,7 @@ Each part of the store has one home. Mock data is replaced; everything authored 
 | --- | --- | --- | --- |
 | Mock sheet `/data/mock/store-products` (section 4) | Plans, add-ons and fees: names, prices, promotions, badge, highlight tab, card features, price lock, what is included, what every order adds, where each is sold | Adobe Commerce: the catalog and its product attributes | Merchandising, in Commerce once connected |
 | Mock sheet `/data/mock/store-coverage` (section 4) | Test addresses and the plans each one gets | Viasat's availability service and an address-validation service, not Commerce | Nobody: test data |
+| Mock sheet `/data/mock/store-install-dates` (section 4) | The rules for suggested installation dates | Viasat's scheduling service, not Commerce | DA authors |
 | DA `/placeholders` (section 5) | Every word of store text, `store-` keys | Stays | DA authors |
 | DA `/store` page | The introduction and the page metadata (`Offers`, `Lookup`) | Stays | DA authors |
 | DA `/products/<url key>`, Broadband label schema (section 5) | Each plan's FCC broadband label | Stays for the demo; a real store gets per-address labels from Viasat's systems | DA authors |
@@ -130,6 +135,7 @@ No Hawaii address is in the sheet; Bethel, AK covers the same rule.
 | --- | --- | --- | --- |
 | `/data/mock/store-products` | `/data/mock/store-products.json` | Plans, add-ons and fees, one row per SKU | Catalog Service `products(skus: …)` |
 | `/data/mock/store-coverage` | `/data/mock/store-coverage.json` | Test addresses, whether each is covered, which plans it gets | Viasat's availability service |
+| `/data/mock/store-install-dates` | `/data/mock/store-install-dates.json` | Rules for suggested installation dates | Viasat's scheduling service |
 
 ### Products sheet
 
@@ -252,6 +258,39 @@ Data:
 
 Any address not in this sheet is not available.
 
+### Installation dates
+
+With `?dates=1`, checkout suggests installation dates, soonest first. They are worked out in the browser from the rules in `/data/mock/store-install-dates`. To change the dates, edit the sheet in DA and preview it; no code change is needed.
+
+| rule | value | capacity | note |
+| --- | --- | --- | --- |
+| lead_days | 2 | | First possible date, in days from today |
+| days_ahead | 30 | | Last possible date, in days from today |
+| closed_weekday | Sunday | | One row per weekday |
+| closed_date | 2026-12-25 | | One row per date, YYYY-MM-DD |
+| closed_date | 2027-01-01 | | One row per date, YYYY-MM-DD |
+| window | 8 am – 12 pm | 3 | One row per time window |
+| window | 12 pm – 5 pm | 2 | One row per time window |
+| max_bookings | 3 | | Most simulated bookings per window |
+
+- **Time windows** show in the order of their rows. Without any `window` row, the visitor picks only a date.
+- **Capacity** is how many installations a window can take. Empty means no limit, and 0 means always full.
+- **Full:** the demo takes no real orders, so bookings are simulated. Each window on each date gets a number from 0 to `max_bookings`, and is full when that number reaches its capacity. The same date always gives the same result. A date is full when all its windows are. For more full dates, raise `max_bookings` or lower the capacity. With `max_bookings` at 0, only windows with capacity 0 are full.
+- **Missing or wrong rows:** a row that can't be read is skipped and named in the browser console. Without their rows, `lead_days` is 1, `days_ahead` is 30 and `max_bookings` is 0.
+- **No open dates:** checkout says so, and the order can't be placed.
+- **Sheet or text missing:** checkout shows the plain date field, and the browser console says why.
+
+Connecting a real system is out of scope for the demo. These rules could come from one later:
+
+| Rule | Could come from |
+| --- | --- |
+| lead_days | Equipment shipping times from a logistics API |
+| closed_weekday, closed_date | Technician calendars for the region |
+| window, capacity | Installer routes and the number of technicians on shift |
+| max_bookings | Not needed: real bookings replace the simulated ones |
+
+Such a service replaces `getInstallDates()` in `scripts/store-data.js`. It returns `[{ date: '2026-12-18', full: false, windows: [{ label: '8 am – 12 pm', full: false }] }]`, so the picker does not change. Real dates would also depend on the address.
+
 ## 5. Authored in DA
 
 Authors edit these in DA as part of normal site work. They are not mock data and stay when Commerce is connected.
@@ -275,9 +314,9 @@ Setup, done once: the org config's `editor.path` maps `/adobedrago/viasatinterne
 
 Every word the store shows, apart from the authored introduction and the product data, comes from the site's placeholders sheet: the DA sheet `/placeholders`, served at `/placeholders.json`. It has two columns, `Key` and `Text`, and the store's keys all start with `store-`. Authors change the wording in DA and preview the sheet; no code change is needed. Other blocks can add their own keys to the same sheet.
 
-Text in `{braces}` is filled in by the store: `{address}`, `{price}`, `{term}`, `{months}`, `{name}`, `{plan}`. Keep the braces and the word inside them when rewording.
+Text in `{braces}` is filled in by the store: `{address}`, `{price}`, `{term}`, `{months}`, `{name}`, `{plan}`, `{dates}`, `{choice}`. Keep the braces and the word inside them when rewording.
 
-The keys the store needs are listed in `TEXT_KEYS` in `blocks/store/store.js`. If the sheet is missing, or any of those keys has no text, the store shows "Store unavailable", hides its address form and logs which keys are missing. That message is the only text written in the code, because it has to show when the sheet does not load.
+The keys the store needs are listed in `TEXT_KEYS` in `blocks/store/store.js`. If the sheet is missing, or any of those keys has no text, the store shows "Store unavailable", hides its address form and logs which keys are missing. That message is the only text written in the code, because it has to show when the sheet does not load. The `store-dates-` keys are only needed with `?dates=1`, and are listed in `DATES_TEXT_KEYS`: without them, checkout keeps the plain date field.
 
 | Key | Text |
 | --- | --- |
@@ -314,6 +353,17 @@ The keys the store needs are listed in `TEXT_KEYS` in `blocks/store/store.js`. I
 | `store-service-address` | Service address |
 | `store-change-address` | Change address |
 | `store-install-date` | Preferred installation date |
+| `store-dates-heading` | Choose an installation date |
+| `store-dates-note` | These dates are simulated for this demo. |
+| `store-dates-soonest` | Soonest available |
+| `store-dates-full` | Full |
+| `store-dates-more` | Show more dates |
+| `store-dates-windows` | Choose a time window |
+| `store-dates-none` | No installation dates are available right now. Please check back later. |
+| `store-dates-required` | Choose an installation date |
+| `store-dates-full-list` | Full: {dates} |
+| `store-dates-chosen` | Chosen: {choice} |
+| `store-dates-summary` | Installation |
 | `store-demo-notice` | This is a demo. No order is placed and no information is sent. |
 | `store-place-order` | Place demo order |
 | `store-summary-heading` | Order summary |
@@ -378,6 +428,7 @@ Fill in the `commerce-*` and `headers` values in the site config and set `store-
 | `url_key` and `/products/{url_key}/{sku}` | Commerce URL key; product pages from the boilerplate's `product-details` block, with authored content from `/enrichment/` | Generated product pages are not part of #51 |
 | `/data/mock/store-coverage`, read by `checkCoverage()` | Viasat's real availability service, and an address-validation service (such as USPS Addresses) for corrections, ZIP+4 and ZIP-to-city | Not part of Commerce. Each is an outside service with its own contract. The sheet's `zip4` column and the matching in `checkCoverage()` only imitate them. |
 | Matching a typed address against test addresses, and the "Please confirm your address" step | A real address service with suggestions and a standardized (recommended) address | The confirmation step stays; only its recommended address comes from the service. The store's own address field can then be replaced by the site's address lookup. |
+| `/data/mock/store-install-dates`, read by `getInstallDates()` | Viasat's scheduling service | Not part of Commerce. See "Installation dates" in section 4. |
 | `sessionStorage` cart in `scripts/store-cart.js` | Cart drop-in (`@dropins/storefront-cart`) on `commerce-core-endpoint` | Needs the drop-ins installed. The idle notice keeps working the same way. |
 | The `store-` keys in `/placeholders` | The drop-ins' own text, overridden through their `langDefinitions` | The plan, add-on and summary text stays in `/placeholders`; cart and checkout text moves to the drop-ins |
 | `placeOrder()` shows a confirmation and sends nothing | Checkout drop-in or Viasat's order system | Payment and order placement need their own ticket and a privacy review |
@@ -436,6 +487,7 @@ Other checks:
 - Keyboard only: Tab reaches the plans, arrow keys change the plan, Space toggles add-ons, and every control shows a focus ring.
 - At 375px wide the plans, add-ons and summary stack in one column with no sideways scrolling.
 - Place an order: the confirmation says it is a demo, and the browser's network tab shows no request with the form data.
+- Open `/store?dates=1` and pick a plan: checkout lists dates, soonest first. Pick one: the order summary shows the date and window, and so does the confirmation. Change a rule in the sheet and preview it: the dates change after a reload. Open `/store?dates=0`: the plain date field is back.
 - On an existing page with an address lookup, with `store-entry: param`: without `?store=1`, "Check availability" still goes to buy.viasat.com. With `?store=1` it goes to `/store`.
 - Open `/?store=1`, then go to the Plans page (the URL no longer has `?store=1`) and press "Get Viasat Unleashed Max": `/store` opens, and after an address check and Continue, Unleashed Max is selected. At Marfa, which has no Unleashed Max, nothing is selected. Open any page with `?store=0`: plan buttons go to buy.viasat.com again.
 - On `/store`, with page metadata `Offers: off` and `Lookup: off`, scrolling shows no bar under the header.
