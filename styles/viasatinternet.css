@@ -148,6 +148,21 @@ body.viasatinternet {
   line-height: 32px;
 }
 
+/*
+ * Satellite Internet "Is satellite internet right for you?": around a large icon panel the
+ * source keeps 32px from the h2 to its intro, 48px from the panel to the CTA and 32px from
+ * the CTA to the line after it, at every width. Scoped to the large panel; the 16px stack
+ * above applies everywhere else.
+ */
+:where(body.viasatinternet) main .default-content-wrapper:has(+ div > .cards-icon.large) > h2 + p,
+:where(body.viasatinternet) main div:has(> .cards-icon.large) + .default-content-wrapper > p.button-wrapper + * {
+  margin-top: 32px;
+}
+
+:where(body.viasatinternet) main div:has(> .cards-icon.large) + .default-content-wrapper > :first-child {
+  margin-top: 48px;
+}
+
 :where(body.viasatinternet) main :is(ul, ol) {
   padding-left: 40px;
 }
