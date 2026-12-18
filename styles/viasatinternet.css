@@ -325,11 +325,11 @@ body.viasatinternet {
   --link-hover-color: var(--text-color);
 
   font-size: var(--body-font-size-xs);
-  line-height: 24px;
+  line-height: 1.5rem;
 }
 
 :where(body.viasatinternet) main > .section.legal:not(:has(> :not(.default-content-wrapper))) {
-  padding-top: 32px;
+  padding-top: 2rem;
 }
 
 /*
@@ -337,19 +337,19 @@ body.viasatinternet {
  * section's block.
  */
 :where(body.viasatinternet) main > .section.legal:not(:last-child, :has(> :not(.default-content-wrapper))) {
-  padding-bottom: 32px;
+  padding-bottom: 2rem;
 }
 
 :where(body.viasatinternet) main > .section:is(.light, :not(.cream, .dark, .orange)):has(+ .section.legal:is(.light, :not(.cream, .dark, .orange)):not(:last-child)):not(:has(+ .section.legal > :not(.default-content-wrapper))),
 :where(body.viasatinternet) main > .section.cream:has(+ .section.cream.legal:not(:last-child)):not(:has(+ .section.legal > :not(.default-content-wrapper))),
 :where(body.viasatinternet) main > .section.dark:has(+ .section.dark.legal:not(:last-child)):not(:has(+ .section.legal > :not(.default-content-wrapper))),
 :where(body.viasatinternet) main > .section.orange:has(+ .section.orange.legal:not(:last-child)):not(:has(+ .section.legal > :not(.default-content-wrapper))) {
-  padding-bottom: 48px;
+  padding-bottom: 3rem;
 }
 
 /* legal that shares a section with a block (e.g. a comparison table): source 16px gap */
 :where(body.viasatinternet) main > .section.legal > :not(.default-content-wrapper) + .default-content-wrapper {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 /* a trailing CTA's 16px margin would add to that 48px gap */
