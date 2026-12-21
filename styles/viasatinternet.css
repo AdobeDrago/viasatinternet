@@ -337,9 +337,100 @@ body.viasatinternet {
  * ------------------------------------------------------------------ */
 
 /* reserve desktop utility-bar height before nav preview/header loads (avoids 64px -> 44px CLS) */
-@media (width >= 900px) {
+@media (width >= 1024px) {
   :where(body.viasatinternet) header {
     height: 44px;
+  }
+}
+
+/*
+ * Below 1024px the header holds the 64px bar, the address row and the offers strip (like the
+ * source's mobile header). Until the address row's form has loaded (it arrives after the header,
+ * through a fragment; pages without the row never get one), reserve their measured heights,
+ * which step with the text wrapping, so the page doesn't move down when it arrives (CLS).
+ * Page metadata "Lookup: off" / "Offers: off" drops a row, "Call: off" the address row's call
+ * button (64px while the row is stacked), as in blocks/header/header.js.
+ */
+@media (width < 1024px) {
+  :where(body.viasatinternet) {
+    --vi-reserve-lookup: 11.5rem;
+    --vi-reserve-offers: 11.25rem;
+  }
+
+  :where(body.viasatinternet) header:not(:has(.nav-sticky-lookup .address-lookup-form)) {
+    height: auto;
+    min-height: calc(4rem + var(--vi-reserve-lookup) - var(--vi-reserve-lookup-call, 0rem) + var(--vi-reserve-offers));
+  }
+}
+
+@media (356px <= width < 1024px) {
+  :where(body.viasatinternet) {
+    --vi-reserve-offers: 10rem;
+  }
+}
+
+@media (400px <= width < 1024px) {
+  :where(body.viasatinternet) {
+    --vi-reserve-offers: 8.5rem;
+  }
+}
+
+@media (500px <= width < 1024px) {
+  :where(body.viasatinternet) {
+    --vi-reserve-lookup: 10.25rem;
+  }
+}
+
+@media (532px <= width < 1024px) {
+  :where(body.viasatinternet) {
+    --vi-reserve-offers: 7rem;
+  }
+}
+
+@media (604px <= width < 1024px) {
+  :where(body.viasatinternet) {
+    --vi-reserve-offers: 5.75rem;
+  }
+}
+
+@media (720px <= width < 1024px) {
+  :where(body.viasatinternet) {
+    --vi-reserve-lookup: 4.75rem;
+  }
+}
+
+@media (844px <= width < 1024px) {
+  :where(body.viasatinternet) {
+    --vi-reserve-lookup: 4rem;
+  }
+}
+
+@media (936px <= width < 1024px) {
+  :where(body.viasatinternet) {
+    --vi-reserve-offers: 4.25rem;
+  }
+}
+
+/* after the width steps, so a row turned off by page metadata reserves nothing at any width */
+@media (width < 1024px) {
+  :root:has(meta[name='lookup' i]:is([content='off' i], [content='false' i], [content='no' i], [content='hide' i], [content='none' i])) body.viasatinternet {
+    --vi-reserve-lookup: 0rem;
+  }
+
+  :root:has(meta[name='offers' i]:is([content='off' i], [content='false' i], [content='no' i], [content='hide' i], [content='none' i])) body.viasatinternet {
+    --vi-reserve-offers: 0rem;
+  }
+}
+
+@media (720px <= width < 844px) {
+  :root:has(meta[name='call' i]:is([content='off' i], [content='false' i], [content='no' i], [content='hide' i], [content='none' i])):not(:has(meta[name='lookup' i]:is([content='off' i], [content='false' i], [content='no' i], [content='hide' i], [content='none' i]))) body.viasatinternet {
+    --vi-reserve-lookup-call: 0.75rem;
+  }
+}
+
+@media (width < 720px) {
+  :root:has(meta[name='call' i]:is([content='off' i], [content='false' i], [content='no' i], [content='hide' i], [content='none' i])):not(:has(meta[name='lookup' i]:is([content='off' i], [content='false' i], [content='no' i], [content='hide' i], [content='none' i]))) body.viasatinternet {
+    --vi-reserve-lookup-call: 4rem;
   }
 }
 

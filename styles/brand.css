@@ -23,6 +23,7 @@ body.viasatinternet {
   --viasat-gray-600: #8697a5;
   --viasat-gray-900: #32424e;
   --viasat-gray-1000: #202e39;
+  --viasat-neutral-subtle: rgb(159 175 188 / 16%); /* action-neutral-subtle button fill */
   --viasat-neutral-lighter: #dadada;
   --viasat-neutral-light: #d1d1d1;
   --viasat-neutral: #949494;
@@ -160,13 +161,13 @@ header .nav-brand-art .nav-logo-monochrome img {
   opacity: 0;
 }
 
-@media (width < 900px) {
+@media (width < 1024px) {
   header .nav-brand-art:is(.nav-brand, .header-brand-preview) .nav-logo-rest {
     display: none;
   }
 }
 
-@media (width >= 900px) {
+@media (width >= 1024px) {
   header:not(.is-scrolled, [data-nav-style='solid']) .nav-brand-art .nav-logo-monochrome {
     background: none;
     mask: none;
@@ -200,7 +201,7 @@ header .nav-brand-art .nav-logo-monochrome img {
   pointer-events: auto;
 }
 
-@media (width >= 900px) {
+@media (width >= 1024px) {
   :where(body.viasatinternet) header:has(> .header-brand-preview) {
     height: 0;
   }
