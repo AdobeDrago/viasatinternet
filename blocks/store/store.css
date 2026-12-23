@@ -591,6 +591,11 @@
   text-align: right;
 }
 
+.store .store-summary-install .store-summary-price {
+  flex: 0 1 auto;
+  text-wrap: balance;
+}
+
 .store .store-summary-totals {
   margin: 0.75rem 0 0;
   border-top: 1px solid var(--store-ring);

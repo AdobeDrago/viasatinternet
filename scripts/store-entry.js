@@ -12,7 +12,9 @@
  * Max") open /store with that plan chosen. An authored ?plan= on the link (URL key or SKU) wins.
  */
 
-import { getConfigValue, loadStoreConfig } from './store-config.js';
+import {
+  askedForDates, getConfigValue, loadStoreConfig, tabSwitch,
+} from './store-config.js';
 
 const BUY_VIASAT_HOST = 'buy.viasat.com';
 const STORE_PATH = '/store';
@@ -22,16 +24,7 @@ const DEMO_KEY = 'viasat-store-demo';
  * Whether this tab asked for the demo: ?store=1 now or earlier in the tab. ?store=0 forgets it.
  * @returns {boolean}
  */
-function askedForStore() {
-  const value = new URLSearchParams(window.location.search).get('store');
-  try {
-    if (value === '1') sessionStorage.setItem(DEMO_KEY, '1');
-    if (value === '0') sessionStorage.removeItem(DEMO_KEY);
-    return sessionStorage.getItem(DEMO_KEY) === '1';
-  } catch {
-    return value === '1';
-  }
-}
+const askedForStore = () => tabSwitch('store', DEMO_KEY);
 
 /**
  * Where a link or lookup to buy.viasat.com should go: /store when store-entry allows it, else
@@ -77,6 +70,7 @@ async function planFor(link) {
  */
 export default function routeStoreLinks() {
   askedForStore();
+  askedForDates();
   document.addEventListener('click', async (e) => {
     const link = e.target.closest?.('a[href]');
     if (!link || link.hostname !== BUY_VIASAT_HOST || e.defaultPrevented) return;

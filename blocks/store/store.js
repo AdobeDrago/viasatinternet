@@ -1,9 +1,9 @@
 import { toCamelCase } from '../../scripts/aem.js';
 import { replaceLinkWithAddressForm } from '../../scripts/address-lookup.js';
 import { fetchPlaceholders } from '../../scripts/placeholders.js';
-import { getConfigValue, loadStoreConfig } from '../../scripts/store-config.js';
+import { askedForDates, getConfigValue, loadStoreConfig } from '../../scripts/store-config.js';
 import {
-  attribute, checkCoverage, getBroadbandLabels, getProducts, placeOrder, splitList,
+  attribute, checkCoverage, getBroadbandLabels, getInstallDates, getProducts, placeOrder, splitList,
 } from '../../scripts/store-data.js';
 import {
   clearCart, getCart, saveCart, startIdleTimer,
@@ -109,6 +109,21 @@ const TEXT_KEYS = [
   'store-order-reference',
   'store-order-plan',
   'store-start-over',
+];
+
+/** Needed only with ?dates=1. A missing one keeps the plain date field. */
+const DATES_TEXT_KEYS = [
+  'store-dates-heading',
+  'store-dates-note',
+  'store-dates-soonest',
+  'store-dates-full',
+  'store-dates-more',
+  'store-dates-windows',
+  'store-dates-none',
+  'store-dates-required',
+  'store-dates-full-list',
+  'store-dates-chosen',
+  'store-dates-summary',
 ];
 
 /** Shown only when the placeholders sheet itself cannot load, so it cannot come from there. */
@@ -224,6 +239,45 @@ function tomorrow() {
   date.setDate(date.getDate() + 1);
   const pad = (n) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * The suggested installation dates (?dates=1).
+ * @param {{date: string, window: string}} [value] Date chosen earlier in this tab
+ * @param {() => void} onChange
+ * @returns {Promise<object|null>} The date picker, or null to keep the plain date field
+ */
+async function loadDatePicker(value, onChange) {
+  if (!askedForDates()) return null;
+  try {
+    const missing = DATES_TEXT_KEYS.filter((key) => !text(key));
+    if (missing.length) throw new Error(`store: /placeholders.json is missing ${missing.join(', ')}`);
+    const [dates, { default: buildDatePicker }] = await Promise.all([
+      getInstallDates(),
+      import('../../scripts/date-picker.js'),
+    ]);
+    return await buildDatePicker({
+      dates,
+      value,
+      onChange,
+      labels: {
+        heading: text('store-dates-heading'),
+        note: text('store-dates-note'),
+        soonest: text('store-dates-soonest'),
+        full: text('store-dates-full'),
+        more: text('store-dates-more'),
+        windows: text('store-dates-windows'),
+        none: text('store-dates-none'),
+        required: text('store-dates-required'),
+        fullDates: text('store-dates-full-list'),
+        chosen: text('store-dates-chosen'),
+      },
+    });
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('store: could not load the installation dates', error);
+    return null;
+  }
 }
 
 /** Reads the address passed in the URL by an address lookup and removes it from the URL. */
@@ -557,8 +611,12 @@ export default async function decorate(block) {
   const plans = products.filter((p) => attribute(p, 'product_type') === 'plan');
   const fees = products.filter((p) => attribute(p, 'product_type') === 'fee' && attribute(p, 'required') === 'yes');
   const addons = products.filter((p) => attribute(p, 'product_type') === 'addon');
-  // a broadband label per plan; a plan without one still sells
-  const labels = await getBroadbandLabels(plans);
+  let onInstallChange;
+  const [labels, datePicker] = await Promise.all([
+    // a broadband label per plan; a plan without one still sells
+    getBroadbandLabels(plans),
+    loadDatePicker(getCart().install, () => onInstallChange()),
+  ]);
 
   // order form: plans, add-ons and checkout; the summary sits beside it
   const orderForm = el('form', { class: 'store-order', hidden: true });
@@ -613,7 +671,7 @@ export default async function decorate(block) {
       }),
     ),
     el('div', { class: 'store-field store-field-address' }, el('span', { class: 'store-field-label' }, text('store-service-address')), serviceAddress, changeAddress),
-    field(text('store-install-date'), {
+    datePicker ? datePicker.element : field(text('store-install-date'), {
       name: 'installDate', type: 'date', required: true, min: tomorrow(),
     }),
     el('p', { class: 'store-demo-notice' }, text('store-demo-notice')),
@@ -725,6 +783,15 @@ export default async function decorate(block) {
         el('span', { class: 'store-summary-price' }, price),
       );
     }));
+    const install = datePicker?.getValue();
+    if (install) {
+      summaryLines.append(el(
+        'li',
+        { class: 'store-summary-install' },
+        el('span', { class: 'store-summary-name' }, text('store-dates-summary')),
+        el('span', { class: 'store-summary-price' }, install.label),
+      ));
+    }
     const stretches = monthlyTimeline(charges);
     summaryTotals.replaceChildren(
       ...stretches.map((stretch) => el(
@@ -735,6 +802,13 @@ export default async function decorate(block) {
       )),
       el('div', {}, el('dt', {}, text('store-total-due')), el('dd', {}, usd(oneTime))),
     );
+  };
+
+  onInstallChange = () => {
+    const { date, window: time } = datePicker.getValue();
+    cart.install = { date, window: time };
+    saveCart(cart);
+    renderSummary();
   };
 
   const renderAddons = () => {
@@ -977,6 +1051,7 @@ export default async function decorate(block) {
     cart = sameAddress ? { ...cart, lookup } : {
       lookup, plan: '', addons: [], wanted: cart.wanted,
     };
+    if (!sameAddress) datePicker?.clear();
     if (result.status !== 'available') {
       cart.plan = '';
       cart.addons = [];
@@ -1014,6 +1089,11 @@ export default async function decorate(block) {
   orderForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!cart.plan || !orderForm.reportValidity()) return;
+    const install = datePicker?.getValue();
+    if (datePicker && !install) {
+      datePicker.focus();
+      return;
+    }
     const plan = bySku.get(cart.plan);
     const items = selectedItems();
     const { orderNumber } = await placeOrder(cart);
@@ -1031,6 +1111,7 @@ export default async function decorate(block) {
       el('p', { class: 'store-demo-notice' }, text('store-demo-notice')),
       el('p', {}, `${text('store-order-reference')} `, el('strong', {}, orderNumber)),
       el('p', {}, text('store-order-plan', { plan: plan.name, address: formatAddress(result.address) })),
+      ...(install ? [el('p', {}, `${text('store-dates-summary')}: `, el('strong', {}, install.label))] : []),
       el('ul', { class: 'store-confirmation-items' }, items.slice(1).map(({ product }) => el('li', {}, product.name))),
       el('p', {}, el('a', { href: window.location.pathname, class: 'button secondary' }, text('store-start-over'))),
     );
@@ -1042,7 +1123,7 @@ export default async function decorate(block) {
   idleCta.addEventListener('click', () => {
     hideIdle();
     checkoutFieldset.scrollIntoView({ block: 'start' });
-    const first = [...checkoutFieldset.querySelectorAll('input')].find((input) => !input.value);
+    const first = [...checkoutFieldset.querySelectorAll('input')].find((input) => !input.value || input.validity.customError);
     (first || checkoutFieldset.querySelector('button[type="submit"]')).focus({ preventScroll: true });
   });
 
@@ -1058,6 +1139,7 @@ export default async function decorate(block) {
     cart = {
       lookup: null, plan: '', addons: [], wanted: cart.wanted,
     };
+    datePicker?.clear();
     saveCart(cart);
   });
 
